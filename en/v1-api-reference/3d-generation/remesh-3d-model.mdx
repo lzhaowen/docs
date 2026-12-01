@@ -1,0 +1,655 @@
+---
+title: "Remesh a 3D model"
+sidebarTitle: "Remesh a 3D model"
+description: "Change a model topology and target polygon count."
+api: "POST https://api.neural4d.com/openapi/v1/3dmodels/remesh"
+playground: simple
+authMethod: bearer
+contentType: application/json
+---
+
+Use a triangle mesh as the source. For a single-view model, choose `triangle` or `quad` as the output topology. For a multi-view model, use `triangle`. If you omit `target_polycount`, the API uses the default for the selected topology.
+
+You cannot remesh a model that already has quad topology.
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required default={'Bearer ${YOUR_API_KEY}'}>
+  Neural4D API key. API v1 requires an active paid subscription.
+</ParamField>
+
+## Body <span className="api-content-type">application/json</span>
+
+<ParamField body="model" type="enum&lt;string&gt;" required>
+  Public model identifier.
+
+  Available option: `dreamtech/neural4d-2.5`.
+</ParamField>
+<ParamField body="uuid" type="string&lt;uuid&gt;" required>
+  Use the UUID of a ready model owned by your account, not the batch task ID. For an OpenAPI result, use `output.models[].uuid` from [Retrieve a task](/en/v1-api-reference/tasks/retrieve-a-task).
+</ParamField>
+<ParamField body="topology" type="enum&lt;string&gt;" default="triangle">
+  Target mesh topology. Multi-view source models support only `triangle`. Requesting `quad` returns HTTP 400.
+
+  Available options: `triangle`, `quad`.
+</ParamField>
+<ParamField body="target_polycount" type="integer">
+  Target face count. Triangle supports `10,000 - 100,000` in steps of `1,000`, defaulting to `100,000`. Quad supports `1,000 - 100,000` in steps of `100`, defaulting to `50,000`.
+</ParamField>
+
+<RequestExample>
+```bash cURL · triangle
+curl --request POST \
+  --url https://api.neural4d.com/openapi/v1/3dmodels/remesh \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "model": "dreamtech/neural4d-2.5",
+  "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+  "topology": "triangle",
+  "target_polycount": 50000
+}'
+```
+
+```python Python · triangle
+import requests
+
+response = requests.post(
+    "https://api.neural4d.com/openapi/v1/3dmodels/remesh",
+    headers={
+        "Authorization": "Bearer <token>",
+        "Content-Type": "application/json",
+    },
+    json={
+        "model": "dreamtech/neural4d-2.5",
+        "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+        "topology": "triangle",
+        "target_polycount": 50000,
+    },
+)
+print(response.json())
+```
+
+```javascript JavaScript · triangle
+const response = await fetch(
+  "https://api.neural4d.com/openapi/v1/3dmodels/remesh",
+  {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      "model": "dreamtech/neural4d-2.5",
+      "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+      "topology": "triangle",
+      "target_polycount": 50000
+    })
+  }
+);
+console.log(await response.json());
+```
+
+```typescript TypeScript · triangle
+const response: Response = await fetch(
+  "https://api.neural4d.com/openapi/v1/3dmodels/remesh",
+  {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      "model": "dreamtech/neural4d-2.5",
+      "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+      "topology": "triangle",
+      "target_polycount": 50000
+    })
+  }
+);
+console.log(await response.json());
+```
+
+```java Java · triangle
+import java.net.URI;
+import java.net.http.*;
+
+String payload = String.join("\n",
+    "{",
+    "  \"model\": \"dreamtech/neural4d-2.5\",",
+    "  \"uuid\": \"7d1fa4bb-41e6-4a5d-88d8-1851f5342e87\",",
+    "  \"topology\": \"triangle\",",
+    "  \"target_polycount\": 50000",
+    "}"
+);
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("https://api.neural4d.com/openapi/v1/3dmodels/remesh"))
+    .header("Authorization", "Bearer <token>")
+    .header("Content-Type", "application/json")
+    .POST(HttpRequest.BodyPublishers.ofString(payload))
+    .build();
+HttpResponse<String> response = HttpClient.newHttpClient().send(
+    request,
+    HttpResponse.BodyHandlers.ofString()
+);
+System.out.println(response.body());
+```
+
+```go Go · triangle
+package main
+
+import (
+    "fmt"
+    "io"
+    "log"
+    "net/http"
+    "strings"
+)
+
+func main() {
+    payload := strings.NewReader(`{
+      "model": "dreamtech/neural4d-2.5",
+      "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+      "topology": "triangle",
+      "target_polycount": 50000
+    }`)
+    req, err := http.NewRequest(
+        "POST",
+        "https://api.neural4d.com/openapi/v1/3dmodels/remesh",
+        payload,
+    )
+    if err != nil {
+        log.Fatal(err)
+    }
+    req.Header.Set("Authorization", "Bearer <token>")
+    req.Header.Set("Content-Type", "application/json")
+    resp, err := http.DefaultClient.Do(req)
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer resp.Body.Close()
+    bodyBytes, err := io.ReadAll(resp.Body)
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(string(bodyBytes))
+}
+```
+
+```ruby Ruby · triangle
+require "net/http"
+require "json"
+
+uri = URI("https://api.neural4d.com/openapi/v1/3dmodels/remesh")
+request = Net::HTTP::Post.new(uri)
+request["Authorization"] = "Bearer <token>"
+request["Content-Type"] = "application/json"
+request.body = {
+  "model": "dreamtech/neural4d-2.5",
+  "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+  "topology": "triangle",
+  "target_polycount": 50000
+}.to_json
+
+response = Net::HTTP.start(
+  uri.hostname,
+  uri.port,
+  use_ssl: uri.scheme == "https"
+) do |http|
+  http.request(request)
+end
+puts response.body
+```
+
+```php PHP · triangle
+<?php
+
+$payload = <<<'JSON'
+{
+  "model": "dreamtech/neural4d-2.5",
+  "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+  "topology": "triangle",
+  "target_polycount": 50000
+}
+JSON;
+
+$ch = curl_init("https://api.neural4d.com/openapi/v1/3dmodels/remesh");
+curl_setopt_array($ch, [
+    CURLOPT_CUSTOMREQUEST => "POST",
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        "Authorization: Bearer <token>",
+        "Content-Type: application/json",
+    ],
+    CURLOPT_POSTFIELDS => $payload,
+]);
+$response = curl_exec($ch);
+curl_close($ch);
+echo $response;
+```
+
+```csharp C# · triangle
+using System.Net.Http;
+using System.Text;
+
+var payload = @"{
+  ""model"": ""dreamtech/neural4d-2.5"",
+  ""uuid"": ""7d1fa4bb-41e6-4a5d-88d8-1851f5342e87"",
+  ""topology"": ""triangle"",
+  ""target_polycount"": 50000
+}";
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(
+    HttpMethod.Post,
+    "https://api.neural4d.com/openapi/v1/3dmodels/remesh"
+);
+request.Headers.TryAddWithoutValidation("Authorization", "Bearer <token>");
+request.Content = new StringContent(
+    payload,
+    Encoding.UTF8,
+    "application/json"
+);
+using var response = await client.SendAsync(request);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+```
+</RequestExample>
+
+## Response
+
+Check `error.code` for the cause.
+
+Do not resubmit the POST if the error indicates a partial or uncertain submission, or if `error.details.retryable` is `false`. If the error includes a task ID, keep it and [check the task](/en/v1-api-reference/tasks/retrieve-a-task) before taking further action.
+
+<Tabs sync={false}>
+  <Tab title="202">
+    The task is queued. Use the returned `id` or `data[].uuid` to [retrieve the task](/en/v1-api-reference/tasks/retrieve-a-task). After it succeeds, use `output.models[].uuid` as the source for another edit.
+
+    <ResponseField name="id" type="string" required>
+      Batch task identifier.
+    </ResponseField>
+    <ResponseField name="status" type="enum&lt;string&gt;" required>
+      Submission returns `queued`. Task lookup reports `queued`, `processing`, `succeeded`, or `failed`.
+    </ResponseField>
+    <ResponseField name="created_at" type="integer" required>
+      Unix timestamp in seconds.
+    </ResponseField>
+    <ResponseField name="model" type="string" required>
+      dreamtech/neural4d-2.5
+    </ResponseField>
+    <ResponseField name="mode" type="enum&lt;string&gt;" required>
+      remesh
+    </ResponseField>
+    <ResponseField name="data" type="object[]" required>
+      New child items created by this request.
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="uuid" pre={["data[]."]} type="string&lt;uuid&gt;" required>
+          New model UUID.
+        </ResponseField>
+        <ResponseField name="status" pre={["data[]."]} type="string" required>
+          `queued` at submission.
+        </ResponseField>
+        <ResponseField name="created_at" pre={["data[]."]} type="integer" required>
+          Unix timestamp in seconds.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="usage" type="object">
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="credits" pre={["usage."]} type="number" required>
+          Credits charged for this request. If the charge is unavailable, the response omits `usage`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="400">
+    Invalid request.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `invalid_content_type`: Content-Type must be application/json.
+          - `invalid_modification_request`: The source is ineligible or the target face count is outside the supported range or step.
+          - `invalid_request`: Request parameters are invalid.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+
+        <ResponseField name="details" pre={["error."]} type="object[]">
+          Validation issues, when available. Each item contains `field`, `rule`, and `message`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="401">
+    Authentication failed.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `invalid_api_key`: The API key is missing, invalid, or expired.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="403">
+    Subscription or credit requirements not met.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `insufficient_credits`: The available credits are insufficient.
+          - `subscription_required`: An active paid subscription is required.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+
+        <ResponseField name="details" pre={["error."]} type="object">
+          Submission details, when available. `task` identifies work when the service has a receipt. `partial` and `submission_uncertain` describe the submission state.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="404">
+    Source model unavailable.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `source_model_not_found`: The source model is unavailable.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="409">
+    Source model not ready.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `source_model_not_ready`: The source model is not ready for this operation.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="429">
+    Limit exceeded.
+
+    When the response includes `Retry-After`, wait the indicated number of seconds before retrying.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `generation_limit_exceeded`: A generation quota or concurrency limit was reached.
+          - `rate_limit_exceeded`: The request rate limit was reached.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="500">
+    Internal error.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `internal_error`: An internal error occurred.
+          - `task_registration_failed`: The task was queued, but its receipt could not be registered. Keep the returned task ID; do not submit the request again.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Returns `An internal error occurred`.
+        </ResponseField>
+
+        <ResponseField name="details" pre={["error."]} type="object">
+          Submission details, when available. `task` identifies work when the service has a receipt. `partial` and `submission_uncertain` describe the submission state.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="503">
+    Service unavailable.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `rate_limit_unavailable`: The rate-limit service is temporarily unavailable.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Returns `An internal error occurred`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+</Tabs>
+
+<ResponseExample>
+```json 202 Accepted
+{
+  "id": "c50fe63e-699d-4d61-93f5-2099ab159d6d",
+  "status": "queued",
+  "created_at": 1784044800,
+  "mode": "remesh",
+  "model": "dreamtech/neural4d-2.5",
+  "data": [
+    {
+      "uuid": "72e30159-a242-4491-a67c-2ad0cfc9efb6",
+      "status": "queued",
+      "created_at": 1784044800
+    }
+  ],
+  "usage": {
+    "credits": 20
+  }
+}
+```
+
+```json 400 invalid_content_type
+{
+  "error": {
+    "code": "invalid_content_type",
+    "message": "Content-Type must be application/json"
+  }
+}
+```
+
+```json 400 invalid_modification_request
+{
+  "error": {
+    "code": "invalid_modification_request",
+    "message": "faceNum must be between 10000 and 100000 in steps of 1000"
+  }
+}
+```
+
+```json 400 invalid_request
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "Request body validation failed",
+    "details": [
+      {
+        "field": "/model",
+        "rule": "invalid_enum_value",
+        "message": "Invalid enum value. Expected 'dreamtech/neural4d-2.5', received 'unsupported-model'"
+      }
+    ]
+  }
+}
+```
+
+```json 401 invalid_api_key
+{
+  "error": {
+    "code": "invalid_api_key",
+    "message": "A Bearer API key is required"
+  }
+}
+```
+
+```json 403 insufficient_credits
+{
+  "error": {
+    "code": "insufficient_credits",
+    "message": "User insufficient points, only have 0 now"
+  }
+}
+```
+
+```json 403 subscription_required
+{
+  "error": {
+    "code": "subscription_required",
+    "message": "OpenAPI v1 is available to subscribed users only"
+  }
+}
+```
+
+```json 404 source_model_not_found
+{
+  "error": {
+    "code": "source_model_not_found",
+    "message": "The source model does not exist"
+  }
+}
+```
+
+```json 409 source_model_not_ready
+{
+  "error": {
+    "code": "source_model_not_ready",
+    "message": "The source model must have succeeded before editing"
+  }
+}
+```
+
+```json 429 generation_limit_exceeded
+{
+  "error": {
+    "code": "generation_limit_exceeded",
+    "message": "Generation limit exceeded"
+  }
+}
+```
+
+```json 429 rate_limit_exceeded
+{
+  "error": {
+    "code": "rate_limit_exceeded",
+    "message": "Too many requests. Retry after the indicated interval."
+  }
+}
+```
+
+```json 500 internal_error
+{
+  "error": {
+    "code": "internal_error",
+    "message": "An internal error occurred"
+  }
+}
+```
+
+```json 500 task_registration_failed
+{
+  "error": {
+    "code": "task_registration_failed",
+    "message": "An internal error occurred",
+    "details": {
+      "partial": true,
+      "task": {
+        "id": "c50fe63e-699d-4d61-93f5-2099ab159d6d",
+        "status": "queued",
+        "created_at": 1784044800,
+        "mode": "remesh",
+        "model": "dreamtech/neural4d-2.5",
+        "data": [
+          {
+            "uuid": "72e30159-a242-4491-a67c-2ad0cfc9efb6",
+            "status": "queued",
+            "created_at": 1784044800
+          }
+        ],
+        "usage": {
+          "credits": 20
+        }
+      },
+      "submission_accepted": true,
+      "registration_failed": true,
+      "retryable": false,
+      "message": "The generation task has already been queued. Do not submit it again."
+    }
+  }
+}
+```
+
+```json 503 rate_limit_unavailable
+{
+  "error": {
+    "code": "rate_limit_unavailable",
+    "message": "An internal error occurred"
+  }
+}
+```
+</ResponseExample>

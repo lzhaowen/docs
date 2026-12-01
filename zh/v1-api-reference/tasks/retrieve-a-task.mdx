@@ -7,7 +7,7 @@ playground: simple
 authMethod: bearer
 ---
 
-根据任务类型，`output` 返回 `models`（3D）、`images`（图片）或 `videos`（视频）数组。排队和处理中的条目也会返回生成参数。
+根据任务类型，`output` 返回 `models`（3D）、`images`（图片）或 `videos`（视频）数组。排队和处理中的条目也会返回任务参数。
 
 ## 授权
 
@@ -18,12 +18,12 @@ authMethod: bearer
 ## 查询参数
 
 <ParamField query="id" type="string">
-  生成请求返回的批次任务 ID。与 uuid 二选一，不能同时传入。
+  生成或 3D 编辑请求返回的任务 ID。`id` 与 `uuid` 必须且只能传入一个。
 
 示例：`"normal-3d-c50fe63e-699d-4d61-93f5-2099ab159d6d"`。
 </ParamField>
 <ParamField query="uuid" type="string&lt;uuid&gt;">
-  生成响应返回的图片、视频或 3D 子项 UUID。与 id 二选一，不能同时传入。
+  生成任务提交响应返回的图片、视频或模型子项 UUID。查询 3D 编辑任务时，使用 `data[]` 中新模型的 UUID。`id` 与 `uuid` 必须且只能传入一个。
 
 示例：`"72e30159-a242-4491-a67c-2ad0cfc9efb6"`。
 </ParamField>
@@ -171,7 +171,7 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
     任务详情
         
     <ResponseField name="id" type="string" required>
-      生成请求返回的批次任务 ID。
+      提交请求返回的任务 ID。
 
     示例：`"normal-3d-c50fe63e-699d-4d61-93f5-2099ab159d6d"`。
     </ResponseField>
@@ -191,21 +191,21 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
 
       <Expandable title="child attributes">
         <ResponseField name="models" pre={["output."]} type="object[]">
-          3D 子任务及其当前结果。
+          3D 任务结果。
 
           <Expandable title="子属性">
             <ResponseField name="uuid" pre={["output.models[]."]} type="string&lt;uuid&gt;" required>
-              生成 3D 子项 UUID，与创建任务响应中的子项 UUID 一致。
+              生成或编辑任务返回提交响应中的子项 UUID。
             </ResponseField>
             <ResponseField name="format" pre={["output.models[]."]} type="string | null" required>
-              主要模型格式，通常为 `glb`（三角面）或 `obj`（四边面）；未就绪时为 `null`。
+              主要模型格式，通常为 `glb`（三角面）或 `obj`（四边面）。文件未就绪时为 `null`。
             </ResponseField>
             <ResponseField name="model_urls" pre={["output.models[]."]} type="object" required>
-              原始生成文件的临时签名链接，不受格式转换影响；未就绪时为 `{}`。三角面返回 `glb`，四边面返回 `obj` 和可用的 `mtl`。
+              任务产物的临时签名链接。文件未就绪时为 `{}`。三角模型通常返回 `glb`，四边模型会在可用时返回 `obj` 和 `mtl`。如果本次四边模型编辑只能确认 GLB 预览，返回 `glb`。
 
               <Expandable title="子属性">
                 <ResponseField name="glb" pre={["output.models[].model_urls."]} type="string&lt;uri&gt;">
-                  三角面 GLB 模型链接。
+                  可用时返回 GLB 模型链接。
                 </ResponseField>
                 <ResponseField name="obj" pre={["output.models[].model_urls."]} type="string&lt;uri&gt;">
                   四边面原始 OBJ 文件链接。
@@ -243,28 +243,28 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
               </Expandable>
             </ResponseField>
             <ResponseField name="mesh_quality" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
-              网格质量。可选值：`standard`、`high`、`extra_high`。文生、单图生和批量图生 3D 默认使用 `standard`；多视图生 3D 固定使用 `high`。
+              网格质量，可选 `standard`、`high`、`extra_high`。文生、单图生和批量图生 3D 默认使用 `standard`。多视图生 3D 使用 `high`。精修的目标为 `extra_high`，重拓扑使用 `standard`。
             </ResponseField>
             <ResponseField name="pose" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
               角色姿态。可选值：`auto`、`A-pose`、`T-pose`。文生和单图生 3D 返回请求使用的姿态，未指定时为 `auto`；批量图生和多视图生 3D 返回 `auto`。
             </ResponseField>
-            <ResponseField name="target_polycount" pre={["output.models[]."]} type="integer" required>
-              任务使用的目标面数，与请求的 `target_polycount` 或其默认值一致。三角面 `standard` 为 100,000–500,000，默认 500,000；三角面 `high`、`extra_high` 为 500,000–1,000,000，默认 1,000,000；四边面为 1,000–100,000，默认 50,000。三角面以 1,000 递增，四边面以 100 递增。 多视图生 3D 使用 `high` 质量的三角网格，目标面数默认 500,000。
+            <ResponseField name="target_polycount" pre={["output.models[]."]} type="integer | null" required>
+              任务的目标面数，可用时返回。取值范围和默认值见 [3D 生成](/zh/v1-api-reference/3d-generation/create-3d-generation-tasks)与[重拓扑](/zh/v1-api-reference/3d-generation/remesh-3d-model)。精修的目标为 1,000,000 个三角面。
             </ResponseField>
             <ResponseField name="topology" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
-              网格拓扑，与请求参数取值一致：`triangle` 或 `quad`。
+              输出模型的网格拓扑为 `triangle` 或 `quad`。
             </ResponseField>
             <ResponseField name="with_texture" pre={["output.models[]."]} type="boolean" required>
-              是否生成纹理，与请求的 `with_texture` 参数一致。
+              任务是否生成纹理。编辑任务由操作和源模型共同决定。
             </ResponseField>
             <ResponseField name="with_pbr" pre={["output.models[]."]} type="boolean" required>
-              是否生成 PBR 材质，与请求的 `with_pbr` 参数一致。
+              任务是否生成 PBR 材质。编辑任务由操作和源模型共同决定。
             </ResponseField>
             <ResponseField name="image_enhancement" pre={["output.models[]."]} type="boolean" required>
-              是否开启输入图片增强，与请求的 `image_enhancement` 参数一致。未指定时为 `false`；文生和多视图任务为 `false`。
+              是否开启输入图片增强。生成任务返回 `image_enhancement` 的设置，默认为 `false`。编辑任务可能返回源模型的图片增强设置。
             </ResponseField>
             <ResponseField name="mode" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
-              此模型使用的生成模式。可选值：`text_to_3d`（文生）、`image_to_3d`（单图生）、`batch_image_to_3d`（批量图生）、`multi_view_to_3d`（多视图生）。
+              生成模式（`text_to_3d`、`image_to_3d`、`batch_image_to_3d`、`multi_view_to_3d`）或编辑模式（`refine`、`texture`、`pbr`、`remesh`）。
             </ResponseField>
             <ResponseField name="status" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
               此模型的当前状态。可选值：`queued`、`processing`、`succeeded`、`failed`。
@@ -385,9 +385,9 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
     </ResponseField>
 
     <ResponseField name="mode" type="enum&lt;string&gt;" required>
-      任务使用的图片、视频或 3D 生成模式。
+      图片、视频生成模式，或 3D 生成与编辑模式。
 
-    可选值：`text_to_image`、`image_to_image`、`text_to_video`、`first_frame_image_to_video`、`first_last_frame_image_to_video`、`reference_to_video`、`text_to_3d`、`image_to_3d`、`batch_image_to_3d`、`multi_view_to_3d`。
+    可选值：`text_to_image`、`image_to_image`、`text_to_video`、`first_frame_image_to_video`、`first_last_frame_image_to_video`、`reference_to_video`、`text_to_3d`、`image_to_3d`、`batch_image_to_3d`、`multi_view_to_3d`、`refine`、`texture`、`pbr`、`remesh`。
     </ResponseField>
 
     <ResponseField name="model" type="enum&lt;string&gt; | null">
@@ -401,7 +401,7 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
     </ResponseField>
 
     <ResponseField name="usage" type="object">
-      可用时返回此任务扣除的点数。
+      任务有扣费记录时返回此对象。
 
       <Expandable title="child attributes">
         <ResponseField name="credits" pre={["usage."]} type="number&lt;float&gt;" required>

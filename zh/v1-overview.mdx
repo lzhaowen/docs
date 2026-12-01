@@ -501,3 +501,16 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
 本示例生成三角面 GLB，PBR 材质和贴图随 GLB 加载。
 
 更多用法：[3D 生成参数](/zh/v1-api-reference/3d-generation/create-3d-generation-tasks) · [完整任务响应](/zh/v1-api-reference/tasks/retrieve-a-task) · [上传参考文件](/zh/v1-api-reference/files/upload-a-file)。
+
+## 4. 编辑模型
+
+从当前账户下已完成的模型中获取 `output.models[].uuid`。每次请求都传入该 UUID 和 `model: "dreamtech/neural4d-2.5"`。
+
+| 操作 | 接口 | 用途 |
+| --- | --- | --- |
+| [精修](/zh/v1-api-reference/3d-generation/refine-3d-model) | `POST /3dmodels/refine` | 将符合条件的网格精修至 Extra High 品质 |
+| [贴图](/zh/v1-api-reference/3d-generation/texture-3d-model) | `POST /3dmodels/texture` | 单视图必须提供提示词或一张参考图。多视图只使用原始视图。 |
+| [PBR](/zh/v1-api-reference/3d-generation/pbr-3d-model) | `POST /3dmodels/pbr` | 为符合条件的源模型添加 PBR 材质 |
+| [重拓扑](/zh/v1-api-reference/3d-generation/remesh-3d-model) | `POST /3dmodels/remesh` | 指定网格拓扑和目标面数。多视图源模型仅支持 `triangle`。 |
+
+精修、贴图、PBR 和重拓扑返回 `202 Accepted`。使用返回的 `id` 或 `data[]` 中的新模型 UUID [查询任务](/zh/v1-api-reference/tasks/retrieve-a-task)。

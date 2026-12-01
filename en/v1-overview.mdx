@@ -522,3 +522,16 @@ Download the model from `model_urls.glb` and view the thumbnail at `thumbnail_ur
 This example generates a triangle-mesh GLB with its PBR materials and textures included in the file.
 
 More examples: [3D generation parameters](/en/v1-api-reference/3d-generation/create-3d-generation-tasks) · [Complete task response](/en/v1-api-reference/tasks/retrieve-a-task) · [Upload a reference file](/en/v1-api-reference/files/upload-a-file).
+
+## 4. Edit the model
+
+Use `output.models[].uuid` from a completed model owned by your account. Include that UUID and `model: "dreamtech/neural4d-2.5"` in each request.
+
+| Operation | Endpoint | Use it to |
+| --- | --- | --- |
+| [Refine](/en/v1-api-reference/3d-generation/refine-3d-model) | `POST /3dmodels/refine` | Refine an eligible mesh to Extra High quality |
+| [Texture](/en/v1-api-reference/3d-generation/texture-3d-model) | `POST /3dmodels/texture` | Single-view models require a prompt or one reference image. Multi-view models use only their original views. |
+| [PBR](/en/v1-api-reference/3d-generation/pbr-3d-model) | `POST /3dmodels/pbr` | Add PBR materials to a compatible source model |
+| [Remesh](/en/v1-api-reference/3d-generation/remesh-3d-model) | `POST /3dmodels/remesh` | Choose a topology and target face count. Multi-view sources support only `triangle`. |
+
+Refine, texture, PBR, and remesh return `202 Accepted`. Use the returned `id` or the new model UUID in `data[]` to [retrieve the task](/en/v1-api-reference/tasks/retrieve-a-task).

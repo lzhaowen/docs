@@ -1,0 +1,920 @@
+---
+title: "Texture a 3D model"
+sidebarTitle: "Texture a 3D model"
+description: "Texture a single-view model with a prompt or one reference image. Multi-view models use their original views."
+api: "POST https://api.neural4d.com/openapi/v1/3dmodels/texture"
+playground: simple
+authMethod: bearer
+contentType: application/json
+---
+
+For a **single-view model**, send either `prompt` or one image in `input_references`. Do not send both. For a **multi-view model**, send only `model` and `uuid`. The request uses the source model’s views; do not supply a prompt or a new reference image.
+
+The source model determines whether the task also generates PBR materials. You cannot set `with_pbr` in this request.
+
+## Authorizations
+
+<ParamField header="Authorization" type="string" required default={'Bearer ${YOUR_API_KEY}'}>
+  Neural4D API key. API v1 requires an active paid subscription.
+</ParamField>
+
+## Body <span className="api-content-type">application/json</span>
+
+<ParamField body="model" type="enum&lt;string&gt;" required>
+  Public model identifier.
+
+  Available option: `dreamtech/neural4d-2.5`.
+</ParamField>
+<ParamField body="uuid" type="string&lt;uuid&gt;" required>
+  Use the UUID of a ready model owned by your account, not the batch task ID. For an OpenAPI result, use `output.models[].uuid` from [Retrieve a task](/en/v1-api-reference/tasks/retrieve-a-task).
+</ParamField>
+<ParamField body="prompt" type="string">
+  For single-view models only. Describe the texture to generate. Required when you omit `input_references`.
+
+  Enter 1–1000 characters after trimming whitespace. The API removes unsupported characters and rejects prompts that become empty or contain a restricted character name.
+</ParamField>
+<ParamField body="input_references" type="object[]">
+  For single-view models only. Provide one reference image when you omit `prompt`. The two fields are mutually exclusive.
+
+  Set `file_id` to the `id` returned by `POST /openapi/v1/files`, or provide a public HTTPS URL in `url`. Only JPG, JPEG, PNG, and WEBP are supported, up to 20 MiB per image.
+
+  When provided, the array must contain one item with exactly one of `file_id` or `url`.
+
+  <Expandable title="Child attributes" defaultOpen>
+    <ParamField body="type" pre={["input_references."]} type="enum&lt;string&gt;" required>
+      Reference media type.
+
+      Available option: `image`.
+    </ParamField>
+    <ParamField body="file_id" pre={["input_references."]} type="string&lt;uuid&gt;">
+      File `id` returned by `POST /openapi/v1/files` for your account. Required when `url` is omitted.
+    </ParamField>
+    <ParamField body="url" pre={["input_references."]} type="string&lt;uri&gt;">
+      Public HTTPS image URL on port 443, up to 2,048 characters by default. Required when `file_id` is omitted. The image must be downloadable without cookies or additional authorization headers. Signed URLs must remain valid during download.
+    </ParamField>
+  </Expandable>
+</ParamField>
+<RequestExample>
+```bash cURL · prompt
+curl --request POST \
+  --url https://api.neural4d.com/openapi/v1/3dmodels/texture \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "model": "dreamtech/neural4d-2.5",
+  "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+  "prompt": "A polished copper surface"
+}'
+```
+
+```python Python · prompt
+import requests
+
+response = requests.post(
+    "https://api.neural4d.com/openapi/v1/3dmodels/texture",
+    headers={
+        "Authorization": "Bearer <token>",
+        "Content-Type": "application/json",
+    },
+    json={
+        "model": "dreamtech/neural4d-2.5",
+        "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+        "prompt": "A polished copper surface",
+    },
+)
+print(response.json())
+```
+
+```javascript JavaScript · prompt
+const response = await fetch(
+  "https://api.neural4d.com/openapi/v1/3dmodels/texture",
+  {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      "model": "dreamtech/neural4d-2.5",
+      "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+      "prompt": "A polished copper surface"
+    })
+  }
+);
+console.log(await response.json());
+```
+
+```typescript TypeScript · prompt
+const response: Response = await fetch(
+  "https://api.neural4d.com/openapi/v1/3dmodels/texture",
+  {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      "model": "dreamtech/neural4d-2.5",
+      "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+      "prompt": "A polished copper surface"
+    })
+  }
+);
+console.log(await response.json());
+```
+
+```java Java · prompt
+import java.net.URI;
+import java.net.http.*;
+
+String payload = String.join("\n",
+    "{",
+    "  \"model\": \"dreamtech/neural4d-2.5\",",
+    "  \"uuid\": \"7d1fa4bb-41e6-4a5d-88d8-1851f5342e87\",",
+    "  \"prompt\": \"A polished copper surface\"",
+    "}"
+);
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("https://api.neural4d.com/openapi/v1/3dmodels/texture"))
+    .header("Authorization", "Bearer <token>")
+    .header("Content-Type", "application/json")
+    .POST(HttpRequest.BodyPublishers.ofString(payload))
+    .build();
+HttpResponse<String> response = HttpClient.newHttpClient().send(
+    request,
+    HttpResponse.BodyHandlers.ofString()
+);
+System.out.println(response.body());
+```
+
+```go Go · prompt
+package main
+
+import (
+    "fmt"
+    "io"
+    "log"
+    "net/http"
+    "strings"
+)
+
+func main() {
+    payload := strings.NewReader(`{
+      "model": "dreamtech/neural4d-2.5",
+      "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+      "prompt": "A polished copper surface"
+    }`)
+    req, err := http.NewRequest(
+        "POST",
+        "https://api.neural4d.com/openapi/v1/3dmodels/texture",
+        payload,
+    )
+    if err != nil {
+        log.Fatal(err)
+    }
+    req.Header.Set("Authorization", "Bearer <token>")
+    req.Header.Set("Content-Type", "application/json")
+    resp, err := http.DefaultClient.Do(req)
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer resp.Body.Close()
+    bodyBytes, err := io.ReadAll(resp.Body)
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(string(bodyBytes))
+}
+```
+
+```ruby Ruby · prompt
+require "net/http"
+require "json"
+
+uri = URI("https://api.neural4d.com/openapi/v1/3dmodels/texture")
+request = Net::HTTP::Post.new(uri)
+request["Authorization"] = "Bearer <token>"
+request["Content-Type"] = "application/json"
+request.body = {
+  "model": "dreamtech/neural4d-2.5",
+  "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+  "prompt": "A polished copper surface"
+}.to_json
+
+response = Net::HTTP.start(
+  uri.hostname,
+  uri.port,
+  use_ssl: uri.scheme == "https"
+) do |http|
+  http.request(request)
+end
+puts response.body
+```
+
+```php PHP · prompt
+<?php
+
+$payload = <<<'JSON'
+{
+  "model": "dreamtech/neural4d-2.5",
+  "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+  "prompt": "A polished copper surface"
+}
+JSON;
+
+$ch = curl_init("https://api.neural4d.com/openapi/v1/3dmodels/texture");
+curl_setopt_array($ch, [
+    CURLOPT_CUSTOMREQUEST => "POST",
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        "Authorization: Bearer <token>",
+        "Content-Type: application/json",
+    ],
+    CURLOPT_POSTFIELDS => $payload,
+]);
+$response = curl_exec($ch);
+curl_close($ch);
+echo $response;
+```
+
+```csharp C# · prompt
+using System.Net.Http;
+using System.Text;
+
+var payload = @"{
+  ""model"": ""dreamtech/neural4d-2.5"",
+  ""uuid"": ""7d1fa4bb-41e6-4a5d-88d8-1851f5342e87"",
+  ""prompt"": ""A polished copper surface""
+}";
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(
+    HttpMethod.Post,
+    "https://api.neural4d.com/openapi/v1/3dmodels/texture"
+);
+request.Headers.TryAddWithoutValidation("Authorization", "Bearer <token>");
+request.Content = new StringContent(
+    payload,
+    Encoding.UTF8,
+    "application/json"
+);
+using var response = await client.SendAsync(request);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+```
+</RequestExample>
+
+## Response
+
+Check `error.code` for the cause.
+
+Do not resubmit the POST if the error indicates a partial or uncertain submission, or if `error.details.retryable` is `false`. If the error includes a task ID, keep it and [check the task](/en/v1-api-reference/tasks/retrieve-a-task) before taking further action.
+
+<Tabs sync={false}>
+  <Tab title="202">
+    The task is queued. Use the returned `id` or `data[].uuid` to [retrieve the task](/en/v1-api-reference/tasks/retrieve-a-task). After it succeeds, use `output.models[].uuid` as the source for another edit.
+
+    <ResponseField name="id" type="string" required>
+      Batch task identifier.
+    </ResponseField>
+    <ResponseField name="status" type="enum&lt;string&gt;" required>
+      Submission returns `queued`. Task lookup reports `queued`, `processing`, `succeeded`, or `failed`.
+    </ResponseField>
+    <ResponseField name="created_at" type="integer" required>
+      Unix timestamp in seconds.
+    </ResponseField>
+    <ResponseField name="model" type="string" required>
+      dreamtech/neural4d-2.5
+    </ResponseField>
+    <ResponseField name="mode" type="enum&lt;string&gt;" required>
+      texture
+    </ResponseField>
+    <ResponseField name="data" type="object[]" required>
+      New child items created by this request.
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="uuid" pre={["data[]."]} type="string&lt;uuid&gt;" required>
+          New model UUID.
+        </ResponseField>
+        <ResponseField name="status" pre={["data[]."]} type="string" required>
+          `queued` at submission.
+        </ResponseField>
+        <ResponseField name="created_at" pre={["data[]."]} type="integer" required>
+          Unix timestamp in seconds.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="usage" type="object">
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="credits" pre={["usage."]} type="number" required>
+          Credits charged for this request. If the charge is unavailable, the response omits `usage`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="400">
+    Invalid request.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `file_rejected`: The reference image did not pass content validation.
+          - `invalid_content_type`: Content-Type must be application/json.
+          - `invalid_file_id`: The uploaded file ID is invalid or unavailable.
+          - `invalid_file_type`: The uploaded file is not a supported reference image.
+          - `invalid_modification_request`: The inputs do not match the model’s view type, or the model is not eligible for texturing.
+          - `invalid_prompt`: The prompt is invalid or did not pass content validation.
+          - `invalid_reference_source`: Each reference must contain exactly one of file_id or url.
+          - `invalid_reference_url`: The reference URL format or length is invalid.
+          - `invalid_request`: Request parameters are invalid.
+          - `unsafe_reference_url`: The reference URL or redirect destination is not allowed.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+
+        <ResponseField name="details" pre={["error."]} type="object[]">
+          Validation issues, when available. Each item contains `field`, `rule`, and `message`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="401">
+    Authentication failed.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `invalid_api_key`: The API key is missing, invalid, or expired.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="403">
+    Subscription or credit requirements not met.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `insufficient_credits`: The available credits are insufficient.
+          - `subscription_required`: An active paid subscription is required.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+
+        <ResponseField name="details" pre={["error."]} type="object">
+          Submission details, when available. `task` identifies work when the service has a receipt. `partial` and `submission_uncertain` describe the submission state.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="404">
+    Source model unavailable.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `source_model_not_found`: The source model is unavailable.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="408">
+    Reference download timed out.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `reference_fetch_timeout`: The reference image download timed out.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="409">
+    Source model not ready.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `source_model_not_ready`: The source model is not ready for this operation.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="413">
+    Reference image too large.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `reference_too_large`: The reference image exceeds the size limit for its use. Each image allows 20 MiB. File IDs and URLs use the same limit.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="415">
+    Invalid or unsupported reference image.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `invalid_reference_file`: The reference image is empty or its content cannot be inspected.
+          - `invalid_reference_file_type`: The reference image format or Content-Type is unsupported or inconsistent.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="422">
+    Reference download failed.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `reference_fetch_failed`: The reference image cannot be downloaded.
+          - `reference_redirect_limit`: The reference URL redirects too many times.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="429">
+    Limit exceeded.
+
+    When the response includes `Retry-After`, wait the indicated number of seconds before retrying.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `generation_limit_exceeded`: A generation quota or concurrency limit was reached.
+          - `rate_limit_exceeded`: The request rate limit was reached.
+          - `reference_import_busy`: Reference import is busy. Retry after the indicated interval.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Human-readable explanation. Identify the cause by error.code.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="500">
+    Internal error.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `internal_error`: An internal error occurred.
+          - `task_registration_failed`: The task was queued, but its receipt could not be registered. Keep the returned task ID; do not submit the request again.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Returns `An internal error occurred`.
+        </ResponseField>
+
+        <ResponseField name="details" pre={["error."]} type="object">
+          Submission details, when available. `task` identifies work when the service has a receipt. `partial` and `submission_uncertain` describe the submission state.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="503">
+    Service unavailable.
+
+    <ResponseField name="error" type="object" required>
+      Structured error details.
+
+      <Expandable title="Child attributes" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          Stable machine-readable error code.
+
+          - `file_moderation_unavailable`: Image content validation is temporarily unavailable.
+          - `prompt_moderation_unavailable`: Prompt content validation is temporarily unavailable.
+          - `rate_limit_unavailable`: The rate-limit service is temporarily unavailable.
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          Returns `An internal error occurred`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+</Tabs>
+
+<ResponseExample>
+```json 202 Accepted
+{
+  "id": "c50fe63e-699d-4d61-93f5-2099ab159d6d",
+  "status": "queued",
+  "created_at": 1784044800,
+  "mode": "texture",
+  "model": "dreamtech/neural4d-2.5",
+  "data": [
+    {
+      "uuid": "72e30159-a242-4491-a67c-2ad0cfc9efb6",
+      "status": "queued",
+      "created_at": 1784044800
+    }
+  ],
+  "usage": {
+    "credits": 5
+  }
+}
+```
+
+```json 400 file_rejected
+{
+  "error": {
+    "code": "file_rejected",
+    "message": "The uploaded image did not pass content validation"
+  }
+}
+```
+
+```json 400 invalid_content_type
+{
+  "error": {
+    "code": "invalid_content_type",
+    "message": "Content-Type must be application/json"
+  }
+}
+```
+
+```json 400 invalid_file_id
+{
+  "error": {
+    "code": "invalid_file_id",
+    "message": "Request body validation failed"
+  }
+}
+```
+
+```json 400 invalid_file_type
+{
+  "error": {
+    "code": "invalid_file_type",
+    "message": "Unsupported reference type"
+  }
+}
+```
+
+```json 400 invalid_modification_request
+{
+  "error": {
+    "code": "invalid_modification_request",
+    "message": "Single-view models require a prompt or one reference image"
+  }
+}
+```
+
+```json 400 invalid_prompt
+{
+  "error": {
+    "code": "invalid_prompt",
+    "message": "Request body validation failed",
+    "details": [
+      {
+        "field": "/prompt",
+        "rule": "too_big",
+        "message": "String must contain at most 1000 character(s)"
+      }
+    ]
+  }
+}
+```
+
+```json 400 invalid_reference_source
+{
+  "error": {
+    "code": "invalid_reference_source",
+    "message": "Request body validation failed",
+    "details": [
+      {
+        "field": "/input_references/0",
+        "rule": "custom",
+        "message": "Provide exactly one of file_id or url"
+      }
+    ]
+  }
+}
+```
+
+```json 400 invalid_reference_url
+{
+  "error": {
+    "code": "invalid_reference_url",
+    "message": "Request body validation failed",
+    "details": [
+      {
+        "field": "/input_references/0/url",
+        "rule": "custom",
+        "message": "url must be an HTTPS URL without embedded credentials"
+      }
+    ]
+  }
+}
+```
+
+```json 400 invalid_request
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "Request body validation failed",
+    "details": [
+      {
+        "field": "/model",
+        "rule": "invalid_enum_value",
+        "message": "Invalid enum value. Expected 'dreamtech/neural4d-2.5', received 'unsupported-model'"
+      }
+    ]
+  }
+}
+```
+
+```json 400 unsafe_reference_url
+{
+  "error": {
+    "code": "unsafe_reference_url",
+    "message": "Reference URL is not allowed"
+  }
+}
+```
+
+```json 401 invalid_api_key
+{
+  "error": {
+    "code": "invalid_api_key",
+    "message": "A Bearer API key is required"
+  }
+}
+```
+
+```json 403 insufficient_credits
+{
+  "error": {
+    "code": "insufficient_credits",
+    "message": "User insufficient points, only have 0 now"
+  }
+}
+```
+
+```json 403 subscription_required
+{
+  "error": {
+    "code": "subscription_required",
+    "message": "OpenAPI v1 is available to subscribed users only"
+  }
+}
+```
+
+```json 404 source_model_not_found
+{
+  "error": {
+    "code": "source_model_not_found",
+    "message": "The source model does not exist"
+  }
+}
+```
+
+```json 408 reference_fetch_timeout
+{
+  "error": {
+    "code": "reference_fetch_timeout",
+    "message": "Reference host resolution timed out"
+  }
+}
+```
+
+```json 409 source_model_not_ready
+{
+  "error": {
+    "code": "source_model_not_ready",
+    "message": "The source model must have succeeded before editing"
+  }
+}
+```
+
+```json 413 reference_too_large
+{
+  "error": {
+    "code": "reference_too_large",
+    "message": "Reference file must not exceed 20 MB"
+  }
+}
+```
+
+```json 415 invalid_reference_file
+{
+  "error": {
+    "code": "invalid_reference_file",
+    "message": "Reference file is empty"
+  }
+}
+```
+
+```json 415 invalid_reference_file_type
+{
+  "error": {
+    "code": "invalid_reference_file_type",
+    "message": "Reference response Content-Type does not match its file content"
+  }
+}
+```
+
+```json 422 reference_fetch_failed
+{
+  "error": {
+    "code": "reference_fetch_failed",
+    "message": "Reference host could not be resolved"
+  }
+}
+```
+
+```json 422 reference_redirect_limit
+{
+  "error": {
+    "code": "reference_redirect_limit",
+    "message": "Reference URL redirected too many times"
+  }
+}
+```
+
+```json 429 generation_limit_exceeded
+{
+  "error": {
+    "code": "generation_limit_exceeded",
+    "message": "Generation limit exceeded"
+  }
+}
+```
+
+```json 429 rate_limit_exceeded
+{
+  "error": {
+    "code": "rate_limit_exceeded",
+    "message": "Too many requests. Retry after the indicated interval."
+  }
+}
+```
+
+```json 429 reference_import_busy
+{
+  "error": {
+    "code": "reference_import_busy",
+    "message": "Too many reference files are being imported"
+  }
+}
+```
+
+```json 500 internal_error
+{
+  "error": {
+    "code": "internal_error",
+    "message": "An internal error occurred"
+  }
+}
+```
+
+```json 500 task_registration_failed
+{
+  "error": {
+    "code": "task_registration_failed",
+    "message": "An internal error occurred",
+    "details": {
+      "partial": true,
+      "task": {
+        "id": "c50fe63e-699d-4d61-93f5-2099ab159d6d",
+        "status": "queued",
+        "created_at": 1784044800,
+        "mode": "texture",
+        "model": "dreamtech/neural4d-2.5",
+        "data": [
+          {
+            "uuid": "72e30159-a242-4491-a67c-2ad0cfc9efb6",
+            "status": "queued",
+            "created_at": 1784044800
+          }
+        ],
+        "usage": {
+          "credits": 5
+        }
+      },
+      "submission_accepted": true,
+      "registration_failed": true,
+      "retryable": false,
+      "message": "The generation task has already been queued. Do not submit it again."
+    }
+  }
+}
+```
+
+```json 503 file_moderation_unavailable
+{
+  "error": {
+    "code": "file_moderation_unavailable",
+    "message": "An internal error occurred"
+  }
+}
+```
+
+```json 503 prompt_moderation_unavailable
+{
+  "error": {
+    "code": "prompt_moderation_unavailable",
+    "message": "An internal error occurred"
+  }
+}
+```
+
+```json 503 rate_limit_unavailable
+{
+  "error": {
+    "code": "rate_limit_unavailable",
+    "message": "An internal error occurred"
+  }
+}
+```
+</ResponseExample>

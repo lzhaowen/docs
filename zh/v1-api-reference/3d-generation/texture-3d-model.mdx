@@ -1,0 +1,920 @@
+---
+title: "为 3D 模型生成纹理"
+sidebarTitle: "为 3D 模型生成纹理"
+description: "单视图模型使用提示词或一张参考图生成贴图，多视图模型使用原始视图。"
+api: "POST https://api.neural4d.com/openapi/v1/3dmodels/texture"
+playground: simple
+authMethod: bearer
+contentType: application/json
+---
+
+**单视图模型**必须在 `prompt` 和 `input_references` 中二选一：传入提示词，或传入一张参考图，不能同时提供。**多视图模型**只传 `model` 和 `uuid`，使用源模型的视图，不接受提示词或新的参考图。
+
+是否同时生成 PBR 材质取决于源模型，不能在请求中指定 `with_pbr`。
+
+## 鉴权
+
+<ParamField header="Authorization" type="string" required default={'Bearer ${YOUR_API_KEY}'}>
+  Neural4D API 密钥，API v1 要求有效的付费订阅。
+</ParamField>
+
+## 请求体 <span className="api-content-type">application/json</span>
+
+<ParamField body="model" type="enum&lt;string&gt;" required>
+  公开模型名称。
+
+  可选值：`dreamtech/neural4d-2.5`。
+</ParamField>
+<ParamField body="uuid" type="string&lt;uuid&gt;" required>
+  使用当前账号下已就绪模型的 UUID，不要传批次任务 ID。如果源模型来自 OpenAPI，请使用[查询任务](/zh/v1-api-reference/tasks/retrieve-a-task)返回的 `output.models[].uuid`。
+</ParamField>
+<ParamField body="prompt" type="string">
+  仅适用于单视图模型。描述需要生成的纹理，省略 `input_references` 时必填。
+
+  去除首尾空白后，长度为 1 至 1000 个字符。接口会移除不支持的字符；清理后为空或包含受限角色名的提示词会被拒绝。
+</ParamField>
+<ParamField body="input_references" type="object[]">
+  仅适用于单视图模型。省略 `prompt` 时必须提供一张参考图，两个字段互斥。
+
+  `file_id` 使用 `POST /openapi/v1/files` 返回的 `id`，也可以通过 `url` 传入公开 HTTPS 地址。仅支持 JPG、JPEG、PNG、WEBP，每张图片最大 20 MiB。
+
+  提供时数组长度必须为 `1`。每项必须且只能包含 `file_id` 或 `url` 中的一个。
+
+  <Expandable title="子属性" defaultOpen>
+    <ParamField body="type" pre={["input_references."]} type="enum&lt;string&gt;" required>
+      参考媒体类型。
+
+      可选值：`image`。
+    </ParamField>
+    <ParamField body="file_id" pre={["input_references."]} type="string&lt;uuid&gt;">
+      当前账号通过 `POST /openapi/v1/files` 上传后返回的文件 `id`。省略 `url` 时必填，两者不能同时提供。
+    </ParamField>
+    <ParamField body="url" pre={["input_references."]} type="string&lt;uri&gt;">
+      可公开下载的 HTTPS 图片 URL，端口为 443，默认最多 2,048 个字符。URL 不得包含用户名或密码。省略 `file_id` 时必填，两者不能同时提供。下载不能依赖 Cookie 或额外鉴权请求头，签名 URL 需要在下载期间保持有效。
+    </ParamField>
+  </Expandable>
+</ParamField>
+<RequestExample>
+```bash cURL · prompt
+curl --request POST \
+  --url https://api.neural4d.com/openapi/v1/3dmodels/texture \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+  "model": "dreamtech/neural4d-2.5",
+  "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+  "prompt": "A polished copper surface"
+}'
+```
+
+```python Python · prompt
+import requests
+
+response = requests.post(
+    "https://api.neural4d.com/openapi/v1/3dmodels/texture",
+    headers={
+        "Authorization": "Bearer <token>",
+        "Content-Type": "application/json",
+    },
+    json={
+        "model": "dreamtech/neural4d-2.5",
+        "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+        "prompt": "A polished copper surface",
+    },
+)
+print(response.json())
+```
+
+```javascript JavaScript · prompt
+const response = await fetch(
+  "https://api.neural4d.com/openapi/v1/3dmodels/texture",
+  {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      "model": "dreamtech/neural4d-2.5",
+      "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+      "prompt": "A polished copper surface"
+    })
+  }
+);
+console.log(await response.json());
+```
+
+```typescript TypeScript · prompt
+const response: Response = await fetch(
+  "https://api.neural4d.com/openapi/v1/3dmodels/texture",
+  {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer <token>",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      "model": "dreamtech/neural4d-2.5",
+      "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+      "prompt": "A polished copper surface"
+    })
+  }
+);
+console.log(await response.json());
+```
+
+```java Java · prompt
+import java.net.URI;
+import java.net.http.*;
+
+String payload = String.join("\n",
+    "{",
+    "  \"model\": \"dreamtech/neural4d-2.5\",",
+    "  \"uuid\": \"7d1fa4bb-41e6-4a5d-88d8-1851f5342e87\",",
+    "  \"prompt\": \"A polished copper surface\"",
+    "}"
+);
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("https://api.neural4d.com/openapi/v1/3dmodels/texture"))
+    .header("Authorization", "Bearer <token>")
+    .header("Content-Type", "application/json")
+    .POST(HttpRequest.BodyPublishers.ofString(payload))
+    .build();
+HttpResponse<String> response = HttpClient.newHttpClient().send(
+    request,
+    HttpResponse.BodyHandlers.ofString()
+);
+System.out.println(response.body());
+```
+
+```go Go · prompt
+package main
+
+import (
+    "fmt"
+    "io"
+    "log"
+    "net/http"
+    "strings"
+)
+
+func main() {
+    payload := strings.NewReader(`{
+      "model": "dreamtech/neural4d-2.5",
+      "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+      "prompt": "A polished copper surface"
+    }`)
+    req, err := http.NewRequest(
+        "POST",
+        "https://api.neural4d.com/openapi/v1/3dmodels/texture",
+        payload,
+    )
+    if err != nil {
+        log.Fatal(err)
+    }
+    req.Header.Set("Authorization", "Bearer <token>")
+    req.Header.Set("Content-Type", "application/json")
+    resp, err := http.DefaultClient.Do(req)
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer resp.Body.Close()
+    bodyBytes, err := io.ReadAll(resp.Body)
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(string(bodyBytes))
+}
+```
+
+```ruby Ruby · prompt
+require "net/http"
+require "json"
+
+uri = URI("https://api.neural4d.com/openapi/v1/3dmodels/texture")
+request = Net::HTTP::Post.new(uri)
+request["Authorization"] = "Bearer <token>"
+request["Content-Type"] = "application/json"
+request.body = {
+  "model": "dreamtech/neural4d-2.5",
+  "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+  "prompt": "A polished copper surface"
+}.to_json
+
+response = Net::HTTP.start(
+  uri.hostname,
+  uri.port,
+  use_ssl: uri.scheme == "https"
+) do |http|
+  http.request(request)
+end
+puts response.body
+```
+
+```php PHP · prompt
+<?php
+
+$payload = <<<'JSON'
+{
+  "model": "dreamtech/neural4d-2.5",
+  "uuid": "7d1fa4bb-41e6-4a5d-88d8-1851f5342e87",
+  "prompt": "A polished copper surface"
+}
+JSON;
+
+$ch = curl_init("https://api.neural4d.com/openapi/v1/3dmodels/texture");
+curl_setopt_array($ch, [
+    CURLOPT_CUSTOMREQUEST => "POST",
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        "Authorization: Bearer <token>",
+        "Content-Type: application/json",
+    ],
+    CURLOPT_POSTFIELDS => $payload,
+]);
+$response = curl_exec($ch);
+curl_close($ch);
+echo $response;
+```
+
+```csharp C# · prompt
+using System.Net.Http;
+using System.Text;
+
+var payload = @"{
+  ""model"": ""dreamtech/neural4d-2.5"",
+  ""uuid"": ""7d1fa4bb-41e6-4a5d-88d8-1851f5342e87"",
+  ""prompt"": ""A polished copper surface""
+}";
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(
+    HttpMethod.Post,
+    "https://api.neural4d.com/openapi/v1/3dmodels/texture"
+);
+request.Headers.TryAddWithoutValidation("Authorization", "Bearer <token>");
+request.Content = new StringContent(
+    payload,
+    Encoding.UTF8,
+    "application/json"
+);
+using var response = await client.SendAsync(request);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+```
+</RequestExample>
+
+## 响应
+
+请通过 `error.code` 判断错误原因。
+
+如果错误提示任务已部分提交、提交状态不确定，或 `error.details.retryable` 为 `false`，请勿重复提交。若响应中有任务 ID，请保留该 ID 并先[查询原任务](/zh/v1-api-reference/tasks/retrieve-a-task)。
+
+<Tabs sync={false}>
+  <Tab title="202">
+    返回 HTTP `202` 时，任务已入队。使用返回的 `id` 或 `data[].uuid` [查询任务](/zh/v1-api-reference/tasks/retrieve-a-task)。状态达到 `succeeded` 后，可使用 `output.models[].uuid` 作为下一次编辑的源模型。
+
+    <ResponseField name="id" type="string" required>
+      批次任务标识。
+    </ResponseField>
+    <ResponseField name="status" type="enum&lt;string&gt;" required>
+      提交时为 `queued`。查询任务时可见 `queued`、`processing`、`succeeded` 或 `failed`。
+    </ResponseField>
+    <ResponseField name="created_at" type="integer" required>
+      Unix 秒级时间戳。
+    </ResponseField>
+    <ResponseField name="model" type="string" required>
+      dreamtech/neural4d-2.5
+    </ResponseField>
+    <ResponseField name="mode" type="enum&lt;string&gt;" required>
+      texture
+    </ResponseField>
+    <ResponseField name="data" type="object[]" required>
+      本次请求创建的新子项。
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="uuid" pre={["data[]."]} type="string&lt;uuid&gt;" required>
+          新模型 UUID。
+        </ResponseField>
+        <ResponseField name="status" pre={["data[]."]} type="string" required>
+          提交时为 `queued`。
+        </ResponseField>
+        <ResponseField name="created_at" pre={["data[]."]} type="integer" required>
+          Unix 秒级时间戳。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="usage" type="object">
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="credits" pre={["usage."]} type="number" required>
+          本次请求实际扣除的积分。无法取得扣费金额时，响应不返回 `usage`。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="400">
+    请求无效。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `file_rejected`: 参考图片未通过内容校验。
+          - `invalid_content_type`: Content-Type 必须为 application/json。
+          - `invalid_file_id`: 上传文件 ID 无效或不可用。
+          - `invalid_file_type`: 上传文件不是受支持的参考图片。
+          - `invalid_modification_request`：贴图输入与模型的视图类型不匹配，或源模型不支持贴图。
+          - `invalid_prompt`: 提示词无效或未通过内容审核。
+          - `invalid_reference_source`: 每个参考素材必须且只能提供 file_id 或 url 中的一个。
+          - `invalid_reference_url`: 参考素材 URL 的格式或长度无效。
+          - `invalid_request`: 请求参数无效。
+          - `unsafe_reference_url`: 参考素材 URL 或重定向目标不被允许。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+
+        <ResponseField name="details" pre={["error."]} type="object[]">
+          可用时返回参数校验问题，每项包含 field、rule 和 message。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="401">
+    鉴权失败。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `invalid_api_key`: API 密钥缺失、无效或已过期。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="403">
+    订阅或积分要求未满足。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `insufficient_credits`: 可用积分不足。
+          - `subscription_required`: 需要有效的付费订阅。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+
+        <ResponseField name="details" pre={["error."]} type="object">
+          可用时返回已提交任务的详情。partial、task 和 submission_uncertain 描述部分提交或提交状态不确定的情况。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="404">
+    源模型不可用。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `source_model_not_found`: 源模型不可用。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="408">
+    参考素材下载超时。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `reference_fetch_timeout`: 参考图片下载超时。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="409">
+    源模型未就绪。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `source_model_not_ready`: 源模型尚未准备好，无法执行本次操作。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="413">
+    参考图片过大。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `reference_too_large`: 参考图片超过对应场景的大小上限。每张图片最多 20 MiB，file_id 和 url 使用相同限制。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="415">
+    参考图片无效或不受支持。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `invalid_reference_file`: 参考图片为空，或无法检查其内容。
+          - `invalid_reference_file_type`: 参考图片格式或 Content-Type 不受支持或不一致。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="422">
+    参考素材下载失败。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `reference_fetch_failed`: 无法下载参考图片。
+          - `reference_redirect_limit`: 参考素材 URL 重定向次数超过限制。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="429">
+    超过限制。
+
+    响应包含 `Retry-After` 时，请按该请求头指定的秒数等待后再重试。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `generation_limit_exceeded`: 生成配额或并发数量超过限制。
+          - `rate_limit_exceeded`: 请求频率超过限制。
+          - `reference_import_busy`: 参考素材导入繁忙，请按指定间隔重试。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          便于阅读的错误说明，请通过 error.code 区分原因。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="500">
+    内部错误。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `internal_error`: 发生内部错误。
+          - `task_registration_failed`：任务已入队，但回执登记失败。请保留返回的任务 ID，不要重复提交。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          返回 `An internal error occurred`。
+        </ResponseField>
+
+        <ResponseField name="details" pre={["error."]} type="object">
+          可用时返回已提交任务的详情。partial、task 和 submission_uncertain 描述部分提交或提交状态不确定的情况。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+
+  <Tab title="503">
+    服务暂不可用。
+
+    <ResponseField name="error" type="object" required>
+      结构化错误详情。
+
+      <Expandable title="子属性" defaultOpen>
+        <ResponseField name="code" pre={["error."]} type="string" required>
+          稳定且可供程序读取的错误码。
+
+          - `file_moderation_unavailable`: 图片内容校验暂时不可用。
+          - `prompt_moderation_unavailable`: 提示词内容审核暂时不可用。
+          - `rate_limit_unavailable`: 限流服务暂时不可用。
+        </ResponseField>
+
+        <ResponseField name="message" pre={["error."]} type="string" required>
+          返回 `An internal error occurred`。
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Tab>
+</Tabs>
+
+<ResponseExample>
+```json 202 已接受
+{
+  "id": "c50fe63e-699d-4d61-93f5-2099ab159d6d",
+  "status": "queued",
+  "created_at": 1784044800,
+  "mode": "texture",
+  "model": "dreamtech/neural4d-2.5",
+  "data": [
+    {
+      "uuid": "72e30159-a242-4491-a67c-2ad0cfc9efb6",
+      "status": "queued",
+      "created_at": 1784044800
+    }
+  ],
+  "usage": {
+    "credits": 5
+  }
+}
+```
+
+```json 400 file_rejected
+{
+  "error": {
+    "code": "file_rejected",
+    "message": "The uploaded image did not pass content validation"
+  }
+}
+```
+
+```json 400 invalid_content_type
+{
+  "error": {
+    "code": "invalid_content_type",
+    "message": "Content-Type must be application/json"
+  }
+}
+```
+
+```json 400 invalid_file_id
+{
+  "error": {
+    "code": "invalid_file_id",
+    "message": "Request body validation failed"
+  }
+}
+```
+
+```json 400 invalid_file_type
+{
+  "error": {
+    "code": "invalid_file_type",
+    "message": "Unsupported reference type"
+  }
+}
+```
+
+```json 400 invalid_modification_request
+{
+  "error": {
+    "code": "invalid_modification_request",
+    "message": "Single-view models require a prompt or one reference image"
+  }
+}
+```
+
+```json 400 invalid_prompt
+{
+  "error": {
+    "code": "invalid_prompt",
+    "message": "Request body validation failed",
+    "details": [
+      {
+        "field": "/prompt",
+        "rule": "too_big",
+        "message": "String must contain at most 1000 character(s)"
+      }
+    ]
+  }
+}
+```
+
+```json 400 invalid_reference_source
+{
+  "error": {
+    "code": "invalid_reference_source",
+    "message": "Request body validation failed",
+    "details": [
+      {
+        "field": "/input_references/0",
+        "rule": "custom",
+        "message": "Provide exactly one of file_id or url"
+      }
+    ]
+  }
+}
+```
+
+```json 400 invalid_reference_url
+{
+  "error": {
+    "code": "invalid_reference_url",
+    "message": "Request body validation failed",
+    "details": [
+      {
+        "field": "/input_references/0/url",
+        "rule": "custom",
+        "message": "url must be an HTTPS URL without embedded credentials"
+      }
+    ]
+  }
+}
+```
+
+```json 400 invalid_request
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "Request body validation failed",
+    "details": [
+      {
+        "field": "/model",
+        "rule": "invalid_enum_value",
+        "message": "Invalid enum value. Expected 'dreamtech/neural4d-2.5', received 'unsupported-model'"
+      }
+    ]
+  }
+}
+```
+
+```json 400 unsafe_reference_url
+{
+  "error": {
+    "code": "unsafe_reference_url",
+    "message": "Reference URL is not allowed"
+  }
+}
+```
+
+```json 401 invalid_api_key
+{
+  "error": {
+    "code": "invalid_api_key",
+    "message": "A Bearer API key is required"
+  }
+}
+```
+
+```json 403 insufficient_credits
+{
+  "error": {
+    "code": "insufficient_credits",
+    "message": "User insufficient points, only have 0 now"
+  }
+}
+```
+
+```json 403 subscription_required
+{
+  "error": {
+    "code": "subscription_required",
+    "message": "OpenAPI v1 is available to subscribed users only"
+  }
+}
+```
+
+```json 404 source_model_not_found
+{
+  "error": {
+    "code": "source_model_not_found",
+    "message": "The source model does not exist"
+  }
+}
+```
+
+```json 408 reference_fetch_timeout
+{
+  "error": {
+    "code": "reference_fetch_timeout",
+    "message": "Reference host resolution timed out"
+  }
+}
+```
+
+```json 409 source_model_not_ready
+{
+  "error": {
+    "code": "source_model_not_ready",
+    "message": "The source model must have succeeded before editing"
+  }
+}
+```
+
+```json 413 reference_too_large
+{
+  "error": {
+    "code": "reference_too_large",
+    "message": "Reference file must not exceed 20 MB"
+  }
+}
+```
+
+```json 415 invalid_reference_file
+{
+  "error": {
+    "code": "invalid_reference_file",
+    "message": "Reference file is empty"
+  }
+}
+```
+
+```json 415 invalid_reference_file_type
+{
+  "error": {
+    "code": "invalid_reference_file_type",
+    "message": "Reference response Content-Type does not match its file content"
+  }
+}
+```
+
+```json 422 reference_fetch_failed
+{
+  "error": {
+    "code": "reference_fetch_failed",
+    "message": "Reference host could not be resolved"
+  }
+}
+```
+
+```json 422 reference_redirect_limit
+{
+  "error": {
+    "code": "reference_redirect_limit",
+    "message": "Reference URL redirected too many times"
+  }
+}
+```
+
+```json 429 generation_limit_exceeded
+{
+  "error": {
+    "code": "generation_limit_exceeded",
+    "message": "Generation limit exceeded"
+  }
+}
+```
+
+```json 429 rate_limit_exceeded
+{
+  "error": {
+    "code": "rate_limit_exceeded",
+    "message": "Too many requests. Retry after the indicated interval."
+  }
+}
+```
+
+```json 429 reference_import_busy
+{
+  "error": {
+    "code": "reference_import_busy",
+    "message": "Too many reference files are being imported"
+  }
+}
+```
+
+```json 500 internal_error
+{
+  "error": {
+    "code": "internal_error",
+    "message": "An internal error occurred"
+  }
+}
+```
+
+```json 500 task_registration_failed
+{
+  "error": {
+    "code": "task_registration_failed",
+    "message": "An internal error occurred",
+    "details": {
+      "partial": true,
+      "task": {
+        "id": "c50fe63e-699d-4d61-93f5-2099ab159d6d",
+        "status": "queued",
+        "created_at": 1784044800,
+        "mode": "texture",
+        "model": "dreamtech/neural4d-2.5",
+        "data": [
+          {
+            "uuid": "72e30159-a242-4491-a67c-2ad0cfc9efb6",
+            "status": "queued",
+            "created_at": 1784044800
+          }
+        ],
+        "usage": {
+          "credits": 5
+        }
+      },
+      "submission_accepted": true,
+      "registration_failed": true,
+      "retryable": false,
+      "message": "The generation task has already been queued. Do not submit it again."
+    }
+  }
+}
+```
+
+```json 503 file_moderation_unavailable
+{
+  "error": {
+    "code": "file_moderation_unavailable",
+    "message": "An internal error occurred"
+  }
+}
+```
+
+```json 503 prompt_moderation_unavailable
+{
+  "error": {
+    "code": "prompt_moderation_unavailable",
+    "message": "An internal error occurred"
+  }
+}
+```
+
+```json 503 rate_limit_unavailable
+{
+  "error": {
+    "code": "rate_limit_unavailable",
+    "message": "An internal error occurred"
+  }
+}
+```
+</ResponseExample>

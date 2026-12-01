@@ -8,6 +8,8 @@ authMethod: bearer
 contentType: application/json
 ---
 
+生成成功后，可用 `output.models[].uuid` [编辑模型](/zh/v1-overview#4-编辑模型)。
+
 ## 授权
 
 <ParamField header="Authorization" type="string" required default={'Bearer ${YOUR_API_KEY}'}>
@@ -22,7 +24,7 @@ contentType: application/json
       公开模型标识。可选值：`dreamtech/neural4d-2.5`。
     </ParamField>
     <ParamField body="prompt" type="string" required>
-      描述待生成模型的文本提示词。不能为空，最多 500 个字符。
+      描述待生成模型的文本提示词。不能为空，最多 1000 个字符。
     </ParamField>
     <ParamField body="with_texture" type="boolean" default={false}>
       是否生成纹理。设为 `false` 时仅生成网格。
@@ -1501,7 +1503,7 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
           - `invalid_file_type`: 上传文件不是受支持的参考图片。
           - `invalid_generation_request`: 不支持当前 3D 生成请求。
           - `invalid_multi_view_images`: 多视图必须包含正面和背面，且视角不能重复。
-          - `invalid_prompt`: 提示词为空、超过 500 个字符或未通过内容校验。
+          - `invalid_prompt`: 提示词为空、超过 1000 个字符或未通过内容校验。
           - `invalid_reference_source`: 每个参考素材必须且只能提供 file_id 或 url 中的一个。
           - `invalid_reference_url`: 参考素材 URL 的格式或长度无效。
           - `invalid_request`: 请求参数无效。

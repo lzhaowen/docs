@@ -8,6 +8,8 @@ authMethod: bearer
 contentType: application/json
 ---
 
+After generation succeeds, use `output.models[].uuid` to [edit the model](/en/v1-overview#4-edit-the-model).
+
 ## Authorizations
 
 <ParamField header="Authorization" type="string" required default={'Bearer ${YOUR_API_KEY}'}>
@@ -22,7 +24,7 @@ contentType: application/json
       Public model identifier. Available option: `dreamtech/neural4d-2.5`.
     </ParamField>
     <ParamField body="prompt" type="string" required>
-      Text describing the model to generate. Must not be empty and is limited to 500 characters.
+      Text describing the model to generate. Must not be empty and is limited to 1000 characters.
     </ParamField>
     <ParamField body="with_texture" type="boolean" default={false}>
       Whether to generate a texture. When `false`, the task creates only a mesh.
@@ -1501,7 +1503,7 @@ Identify errors by `error.code`.
           - `invalid_file_type`: The uploaded file is not a supported reference image.
           - `invalid_generation_request`: The requested 3D generation is not supported.
           - `invalid_multi_view_images`: Multi-view images must include front and back without duplicate views.
-          - `invalid_prompt`: The prompt is empty, exceeds 500 characters, or fails content validation.
+          - `invalid_prompt`: The prompt is empty, exceeds 1000 characters, or fails content validation.
           - `invalid_reference_source`: Each reference must contain exactly one of file_id or url.
           - `invalid_reference_url`: The reference URL format or length is invalid.
           - `invalid_request`: Request parameters are invalid.

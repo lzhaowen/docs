@@ -7,7 +7,7 @@ playground: simple
 authMethod: bearer
 ---
 
-Depending on the task type, `output` contains a `models` (3D), `images`, or `videos` array. Queued and processing entries also include generation parameters.
+Depending on the task type, `output` contains a `models` (3D), `images`, or `videos` array. Queued and processing entries also include task parameters.
 
 ## Authorizations
 
@@ -18,12 +18,12 @@ Depending on the task type, `output` contains a `models` (3D), `images`, or `vid
 ## Query Parameters
 
 <ParamField query="id" type="string">
-  Batch task ID returned by a generation request. Provide this or uuid, but not both.
+  Task ID returned by a generation or 3D editing request. Provide exactly one of `id` and `uuid`.
 
 Example: `"normal-3d-c50fe63e-699d-4d61-93f5-2099ab159d6d"`.
 </ParamField>
 <ParamField query="uuid" type="string&lt;uuid&gt;">
-  Child image, video, or 3D UUID returned in the generation response. Provide this or id, but not both.
+  Child image, video, or model UUID returned in a generation receipt. For 3D edits, use the new model UUID in `data[]`. Provide exactly one of `id` and `uuid`.
 
 Example: `"72e30159-a242-4491-a67c-2ad0cfc9efb6"`.
 </ParamField>
@@ -171,7 +171,7 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
     Task details
         
     <ResponseField name="id" type="string" required>
-      Batch task ID returned by a generation request.
+      Task ID from the submission response.
 
     Example: `"normal-3d-c50fe63e-699d-4d61-93f5-2099ab159d6d"`.
     </ResponseField>
@@ -191,24 +191,24 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
 
       <Expandable title="child attributes">
         <ResponseField name="models" pre={["output."]} type="object[]">
-          3D child tasks and their current results.
+          3D task results.
 
           <Expandable title="Child attributes">
             <ResponseField name="uuid" pre={["output.models[]."]} type="string&lt;uuid&gt;" required>
-              Generated 3D child UUID, matching the child UUID in the creation response.
+              For generation and editing, this matches the child model UUID in the submission response.
             </ResponseField>
             <ResponseField name="format" pre={["output.models[]."]} type="string | null" required>
               Primary model format, usually `glb` for triangle models or `obj` for quad models. `null` until available.
             </ResponseField>
             <ResponseField name="model_urls" pre={["output.models[]."]} type="object" required>
-              Temporary signed URLs for original generation files, unaffected by format conversions. `{}` until available. Triangle models return `glb`; quad models return `obj` and an `mtl` when available.
+              Temporary signed URLs for output files. The object is `{}` until files are available. Triangle models usually return `glb`. Quad models can return `obj` and `mtl` when available. A Quad edit returns `glb` when its GLB preview is the only confirmed output.
 
               <Expandable title="Child attributes">
                 <ResponseField name="glb" pre={["output.models[].model_urls."]} type="string&lt;uri&gt;">
-                  Triangle GLB model URL.
+                  GLB model URL when available.
                 </ResponseField>
                 <ResponseField name="obj" pre={["output.models[].model_urls."]} type="string&lt;uri&gt;">
-                  Original quad OBJ file URL.
+                  Raw quad OBJ file URL.
                 </ResponseField>
                 <ResponseField name="mtl" pre={["output.models[].model_urls."]} type="string&lt;uri&gt;">
                   Material file URL for the quad OBJ. Returned only when `with_texture=true` and the file has been generated; otherwise omitted.
@@ -243,28 +243,28 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
               </Expandable>
             </ResponseField>
             <ResponseField name="mesh_quality" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
-              Mesh quality. Available options: `standard`, `high`, `extra_high`. Text-to-3D, single-image-to-3D, and batch image-to-3D default to `standard`. Multi-view generation always uses `high`.
+              Mesh quality. Available options are `standard`, `high`, and `extra_high`. Text-to-3D, single-image-to-3D, and batch image-to-3D default to `standard`. Multi-view generation uses `high`. Refine targets `extra_high`, and remesh uses `standard`.
             </ResponseField>
             <ResponseField name="pose" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
               Character pose. Available options: `auto`, `A-pose`, `T-pose`. Text-to-3D and single-image-to-3D return the requested pose, defaulting to `auto` when omitted. Batch image-to-3D and multi-view generation return `auto`.
             </ResponseField>
-            <ResponseField name="target_polycount" pre={["output.models[]."]} type="integer" required>
-              Target polygon count used by the task, matching the requested `target_polycount` or its default. Triangle `standard` supports 100,000–500,000 and defaults to 500,000; triangle `high` and `extra_high` support 500,000–1,000,000 and default to 1,000,000; quad supports 1,000–100,000 and defaults to 50,000. Triangle counts increase in steps of 1,000 and quad counts in steps of 100. Multi-view generation uses a high-quality triangle mesh and defaults to 500,000 polygons.
+            <ResponseField name="target_polycount" pre={["output.models[]."]} type="integer | null" required>
+              Target face count when available. See [3D generation](/en/v1-api-reference/3d-generation/create-3d-generation-tasks) and [remesh](/en/v1-api-reference/3d-generation/remesh-3d-model) for the ranges and defaults. Refine targets 1,000,000 triangle faces.
             </ResponseField>
             <ResponseField name="topology" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
-              Mesh topology, using the same values as the request parameter: `triangle` or `quad`.
+              Mesh topology of the output, either `triangle` or `quad`.
             </ResponseField>
             <ResponseField name="with_texture" pre={["output.models[]."]} type="boolean" required>
-              Whether to generate textures, matching the requested `with_texture` value.
+              Whether the task generates textures. For edits, the operation and source model determine this value.
             </ResponseField>
             <ResponseField name="with_pbr" pre={["output.models[]."]} type="boolean" required>
-              Whether to generate PBR materials, matching the requested `with_pbr` value.
+              Whether the task generates PBR materials. For edits, the operation and source model determine this value.
             </ResponseField>
             <ResponseField name="image_enhancement" pre={["output.models[]."]} type="boolean" required>
-              Whether input-image enhancement was enabled, matching the requested `image_enhancement` value. Defaults to `false` when omitted and is `false` for text-to-3D and multi-view generation.
+              Whether input-image enhancement was enabled. For generation tasks this reflects `image_enhancement` and defaults to `false`. Editing tasks can include this setting from the source model's metadata.
             </ResponseField>
             <ResponseField name="mode" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
-              Generation mode for this model. Available options: `text_to_3d` (text), `image_to_3d` (single image), `batch_image_to_3d` (batch images), `multi_view_to_3d` (multi-view images).
+              Generation mode (`text_to_3d`, `image_to_3d`, `batch_image_to_3d`, `multi_view_to_3d`) or editing mode (`refine`, `texture`, `pbr`, `remesh`).
             </ResponseField>
             <ResponseField name="status" pre={["output.models[]."]} type="enum&lt;string&gt;" required>
               Current status of this model. Available options: `queued`, `processing`, `succeeded`, `failed`.
@@ -385,9 +385,9 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
     </ResponseField>
 
     <ResponseField name="mode" type="enum&lt;string&gt;" required>
-      Image, video, or 3D generation mode used by the task.
+      Image or video generation mode, or 3D generation or editing mode.
 
-    Available options: `text_to_image`, `image_to_image`, `text_to_video`, `first_frame_image_to_video`, `first_last_frame_image_to_video`, `reference_to_video`, `text_to_3d`, `image_to_3d`, `batch_image_to_3d`, `multi_view_to_3d`.
+    Available options: `text_to_image`, `image_to_image`, `text_to_video`, `first_frame_image_to_video`, `first_last_frame_image_to_video`, `reference_to_video`, `text_to_3d`, `image_to_3d`, `batch_image_to_3d`, `multi_view_to_3d`, `refine`, `texture`, `pbr`, `remesh`.
     </ResponseField>
 
     <ResponseField name="model" type="enum&lt;string&gt; | null">
@@ -401,7 +401,7 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
     </ResponseField>
 
     <ResponseField name="usage" type="object">
-      Credits charged for this task when available.
+      Billing information, when the task has a recorded charge.
 
       <Expandable title="child attributes">
         <ResponseField name="credits" pre={["usage."]} type="number&lt;float&gt;" required>

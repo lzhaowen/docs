@@ -48,7 +48,11 @@
                   {
                     "group": "3D",
                     "pages": [
-                      "en/v1-api-reference/3d-generation/create-3d-generation-tasks"
+                      "en/v1-api-reference/3d-generation/create-3d-generation-tasks",
+                      "en/v1-api-reference/3d-generation/refine-3d-model",
+                      "en/v1-api-reference/3d-generation/texture-3d-model",
+                      "en/v1-api-reference/3d-generation/pbr-3d-model",
+                      "en/v1-api-reference/3d-generation/remesh-3d-model"
                     ]
                   },
                   {
@@ -143,7 +147,11 @@
                   {
                     "group": "3D",
                     "pages": [
-                      "zh/v1-api-reference/3d-generation/create-3d-generation-tasks"
+                      "zh/v1-api-reference/3d-generation/create-3d-generation-tasks",
+                      "zh/v1-api-reference/3d-generation/refine-3d-model",
+                      "zh/v1-api-reference/3d-generation/texture-3d-model",
+                      "zh/v1-api-reference/3d-generation/pbr-3d-model",
+                      "zh/v1-api-reference/3d-generation/remesh-3d-model"
                     ]
                   },
                   {
