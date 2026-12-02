@@ -1,0 +1,231 @@
+---
+title: "Use Neural4D in Codex"
+---
+
+This guide shows you how to set up Codex to call the Neural4D (N4D) API while working on your projects. You can generate 3D models, images, and videos, then save the results to a directory of your choice.
+
+Add the Neural4D instructions to your project's `AGENTS.md` and configure your API key. Then describe what you want Codex to generate—no special commands required. Codex makes API calls using commands or scripts in its execution environment, so you do not need to deploy an additional MCP server.
+
+This guide uses Neural4D API v1.
+
+## Before you begin
+
+Make sure you have Codex and a Neural4D account with API access and enough credits to generate a model.
+
+## 1. Configure your API key
+
+Go to the [Neural4D API Key page](https://www.neural4d.com/account?api) to create and copy a key.
+
+Choose the commands for your operating system below. Replace `<YOUR_API_KEY>` with the key you just copied, then paste the commands into your own terminal and run them.
+
+### macOS (default Zsh shell)
+
+Open Terminal and run:
+
+```bash Bash
+echo 'export NEURAL4D_API_KEY="<YOUR_API_KEY>"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+### Linux (Bash)
+
+Open a terminal and run:
+
+```bash Bash
+echo 'export NEURAL4D_API_KEY="<YOUR_API_KEY>"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Windows
+
+Open PowerShell and run:
+
+```powershell PowerShell
+[Environment]::SetEnvironmentVariable("NEURAL4D_API_KEY", "<YOUR_API_KEY>", "User")
+$env:NEURAL4D_API_KEY = [Environment]::GetEnvironmentVariable("NEURAL4D_API_KEY", "User")
+```
+
+Codex reads the key from the `NEURAL4D_API_KEY` environment variable. On your first generation request, it checks whether the variable is configured and prompts you to resolve any issues if it cannot read it.
+
+These commands save the key in your local user configuration. On macOS and Linux, they write it to the corresponding shell configuration file.
+
+## 2. Add AGENTS.md instructions (recommended)
+
+On macOS, open the **…** menu next to your project in the Codex desktop sidebar and choose **Reveal in Finder** to locate the project folder.
+
+![Image](/images/image-16.png "Image")
+
+Find `AGENTS.md` in your project root and append the content from the “[AGENTS.md template](/use-neural4-d-in-codex#agents-md-template)” at the end of this guide. If the file does not exist, create it. Keep any existing project instructions—do not overwrite them.
+
+```text Project
+your-project/
+└── AGENTS.md
+```
+
+You can also copy the separately provided [AGENTS.md](/use-neural4-d-in-codex#agents-md-template) instruction snippet. The template does not contain your key; the key is still read from the environment variable.
+
+Save the file and start a new Codex session in that project. You can then enter the generation request in the next step. You do not need to install a skill or use a special activation command.
+
+For instruction scope and loading rules, see the [official Codex documentation](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
+
+## 3. Generate your first 3D model
+
+The following example creates a real generation task and uses credits.
+
+Text to 3D:
+
+> Use Neural4D to generate one 3D model of a white ceramic teapot with PBR materials. Generate only one model. When it is ready, download the GLB to assets/neural4d/ and report the file path, task ID, and credit usage returned by the API.
+
+![Image](/images/image-12.png "Image")
+
+Image to 3D:
+
+> Use Neural4D to generate a 3D model of the subject in the image with PBR materials. Preserve the subject’s shape and colors, and save the GLB to `assets/neural4d/`. When finished, report the file path, task ID, and credit usage returned by the API.
+
+![Image](/images/image-15.png "Image")
+
+Here is what to expect:
+
+1. Codex checks the environment variable, reads the key, and submits one 3D generation task.
+2. It saves the task ID and checks the task status.
+3. Once generation succeeds, it downloads the GLB and checks that the file exists and is not empty.
+4. It reports the task ID, file path, and credit usage information, if available. 
+
+To confirm that the result has been saved, find the `.glb` file mentioned in the response in your project's `assets/neural4d/` directory.
+
+If the task does not finish within the current waiting period, Codex should return the task ID and latest status so you can check again later. Stopping the local wait does not cancel the task on the server.
+
+## 4. Check an existing task and download the results
+
+Replace `<TASK_ID>` in the example with your actual task ID:
+
+> Check Neural4D task \<TASK_ID>. If it has succeeded, download the results to assets/neural4d/. If it is still generating, tell me its current status. Do not create a new task.
+
+Checking a task and generating again are different operations. When recovering from an interrupted session, a network issue, or a failed download, use the original task ID.
+
+### Preview a downloaded GLB
+
+> Provide a local preview of the GLB you just downloaded, with rotation and zoom controls. Reuse the project's existing viewing tools where possible.
+
+To see how your model looks, send the request above and ask Codex to prepare a local preview with rotation and zoom controls. The preview only loads the downloaded model; it does not use your API key or submit a generation task.
+
+![Image](/images/image-1.png "Image")
+
+![Image](/images/image-9.png "Image")
+
+## 5. More examples
+
+Before trying an example that uses images, add your source images to the project and replace the example image paths with their actual paths.
+
+### Generate a 3D model from multiple views of the same object
+
+> Use Neural4D to generate a 3D model of the same chair from multiple views. These images show the front and back of one object, not two separate objects.
+
+### Generate an image
+
+> Use Neural4D to generate one product image of a white ceramic teapot. Generate only one image and save it to assets/images/.
+
+### Turn a product image into a video
+
+> Use Neural4D to generate a product showcase video using references/teapot.png as the first frame. Have the camera slowly orbit the teapot while keeping its shape and materials consistent. First check the duration and aspect ratio limits of the available models, then generate one video using supported parameters.
+
+Refer to the relevant API documentation for supported models and parameters. Reference assets will be uploaded to Neural4D for this request.
+
+## Alternative: Use a skill
+
+If you prefer to load the Neural4D workflow on demand, you can use a skill instead of the AGENTS.md setup above. Choose one of these two approaches.
+
+### Install the 3D skill from npm
+
+With Node.js 18.17 or later and npm installed, run the command for your operating system from the **project root**.
+
+**macOS and Linux**
+
+```sh Bash
+npx neural4d-generate-3d@0.1.0 install --target agents
+```
+
+**Windows (PowerShell)**
+
+```powershell PowerShell
+npx.cmd neural4d-generate-3d@0.1.0 install --target agents
+```
+
+Set `N4D_API_KEY` in the agent’s execution environment before calling the API. Open a new project session and ask “Read the n4d-generate-3d skill and list its supported inputs without submitting a task.”
+
+If the skill does not appear, check the path and the `name` and `description` fields in the file. Restart Codex if needed. See the [Codex skill documentation](https://learn.chatgpt.com/docs/build-skills).
+
+## AGENTS.md template
+
+Copy the entire code block below and append it to your project's `AGENTS.md`.
+
+```markdown
+# Neural4D workflow
+
+Follow this workflow when the user asks to generate assets, check tasks, or download results using Neural4D (N4D). These rules apply only to Neural4D tasks.
+
+## Prerequisites and credentials
+
+- Read the API key only from the `NEURAL4D_API_KEY` environment variable in the execution environment. When checking configuration, report only whether it is configured. Do not output the variable value, authorization headers, or debug logs containing the key.
+- If the variable is missing, ask the user to configure it in the environment where Codex actually runs. Do not ask the user to send the key in chat, and do not write it into source code, instruction files, or frontend pages.
+- Use an HTTP client or script available in the current environment to make requests. Providing instructions does not grant network access, command execution, or directory write permissions. If a required capability is unavailable, explain the specific blocker.
+- Submit generation tasks only when the user requests generation. Do not create new tasks when checking configuration, checking existing tasks, or downloading their results.
+
+## API and parameter selection
+
+Base URL: `https://api.neural4d.com/openapi/v1`.
+Use `Authorization: Bearer <KEY_FROM_ENVIRONMENT_VARIABLE>` for requests to this API. Use JSON for generation requests and multipart/form-data for uploads.
+
+Read the relevant endpoint documentation for the current request before calling the API. Confirm required fields, nesting, model capabilities, and parameter limits. Do not infer parameters from the structure of other endpoints.
+
+| Operation | Endpoint | Parameter reference |
+| --- | --- | --- |
+| Generate 3D models | `POST /3dmodels/generations` | https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md |
+| Generate images | `POST /images/generations` | https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md |
+| Generate videos | `POST /videos/generations` | https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md |
+| Upload assets | `POST /files` | https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md |
+| Check a task | `GET /tasks/task-info` | https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md |
+
+Documentation index: https://docs.neural4d.com/llms.txt. If the required parameter documentation cannot be retrieved, explain what information is missing. Do not submit a paid request using guessed parameters.
+
+### 3D generation
+
+- Text-to-3D: This guide uses `dreamtech/neural4d-2.5`. Explicitly include `model` in the request. The maximum length of `prompt` is 500 characters. For a single object, emphasize its shape, materials, and style.
+- If no quantity is specified, use `n: 1` for text, single-image, and multi-view generation. Batch mode generates one model per reference image, with the quantity determined by the input array. Do not apply the single-image mode's `n` parameter to batch mode.
+- For PBR materials, set `with_texture: true` and `with_pbr: true`. If the user needs GLB, select a triangle mesh. Multi-view mode has fixed mesh rules; do not add `topology` in that mode.
+- Single-image-to-3D: Use `input_references` containing one `{ "type": "image", "file_id": "FILE_ID_RETURNED_BY_UPLOAD" }` object.
+- Generate separate models for multiple independent objects: Use batch `input_references`, with each item representing one input image.
+- Generate one object from multiple views: Use `multi_view_images`. Each item must contain `view_type` and either `file_id` or `url`. Both `front` and `back` are required. Do not pass `mesh_quality`, `topology`, or `pose` in this mode.
+- Use either `file_id` or `url` in each reference item, not both. Do not put them at the top level of the request. If the purpose of multiple images is unclear, first confirm whether they are multiple views of one object or separate inputs for batch generation.
+
+### Image and video generation
+
+Choose a model and mode based on the user's request and the relevant endpoint documentation. Check resolution, aspect ratio, duration, and reference asset limits. For image-to-video requests, structure parameters such as `frame_images` according to the documentation. Do not reuse the 3D parameter structure for image or video endpoints.
+
+## Submission, status checks, and downloads
+
+1. Establish the requested output type, inputs, and quantity. If the user provides a task ID, check the original task directly.
+2. For local reference assets, check the format and size against the selected generation mode before uploading with `POST /files`. Use the form field `file` and upload one file at a time. Place the top-level `id` returned by the upload in the appropriate reference item for that mode. Publicly downloadable HTTPS URLs may be passed directly where the endpoint documentation allows. A successful upload does not mean the asset meets the requirements of every generation mode.
+3. After submitting a generation task, save the top-level `id` from the response as soon as a `202` response is received. Record the task ID, output type, and target directory in a local task record so work can resume after an interruption. Do not record the key or authorization headers. The default record path is `assets/neural4d/<TASK_ID>/task.json`. If the user specifies a directory, save the record there without overwriting other task records.
+4. Use `GET /tasks/task-info?id=<TASK_ID>` to check a batch task. Use `uuid` to check an individual subtask. Pass only one of `id` or `uuid`.
+5. Continue waiting while the status is `queued` or `processing`. When it is `succeeded` or `failed`, inspect the subtask results. The recommended client policy is to start polling every 5 seconds, gradually increase the interval to a maximum of 30 seconds, and wait for up to 10 minutes per follow-up session. These are adjustable client policies, not API limits or guarantees of completion time.
+6. Download all successful outputs that belong to the current request. Save them to the user's specified directory, or to `assets/neural4d/<TASK_ID>/` if none is specified. Distinguish multiple subtasks by UUID to avoid overwriting files.
+   - 3D: `output.models[].model_urls.glb`, or `model_urls.obj` with `model_urls.mtl` when available and the textures in `texture_urls`. Relative paths and filenames for OBJ, MTL, and texture files must match their references.
+   - Images: `output.images[].url`. Videos: `output.videos[].url`. Save files in the returned format.
+   - Download using the returned signed URLs. Do not attach the Neural4D API key to requests sent to output download URLs.
+7. Confirm that the download request succeeded and that the file exists and is not empty. Report the task status, task ID, actual saved path, failed subtasks, and `usage.credits` if returned. A nonempty file does not establish visual quality or validate every aspect of its file structure. Do not overstate what was verified.
+
+## Errors and recovery
+
+- If a submission timeout, interrupted connection, or server error leaves the outcome unknown, do not automatically resubmit. This avoids duplicate generation. If an ID is available, continue checking the original task. Otherwise, clearly state that the submission outcome is unknown.
+- If a status check returns `429`, follow `Retry-After` when provided; otherwise, back off before checking again. Temporary status-check failures may be retried a limited number of times, but must not trigger a new generation request.
+- For `401`, ask the user to check the key in the actual execution environment. For `403`, use the error code to distinguish credit issues from access-permission issues. For other errors, preserve the API's error code and explanation, removing sensitive information from the output.
+- If the waiting limit is reached or the session is interrupted, retain the task ID and latest status, and explain that the original task can be checked later. Stopping the wait does not cancel the task on the server.
+- If a task fails or only partially succeeds, deliver any successful outputs and explain the failed items. Even if an error is marked as retryable, do not automatically create a new generation task based solely on that flag.
+- If a download URL expires, check the original task again and try any usable URLs returned. If downloading still fails, retain the ID and distinguish the generation status from the download issue. Do not promise that checking the task will refresh its URLs.
+- Do not generate again after a download failure. Resume downloading later using the original task ID.
+
+## Optional preview
+
+Provide a preview only when the user requests one. Prefer the project's existing model-viewing tools. Otherwise, you may create a local preview page that loads the downloaded GLB, supports rotation and zoom, and displays a message if loading fails. If a local server is needed, serve only the output directory and bind it to `127.0.0.1`. The preview page must not read the API key or call generation endpoints. Return a working preview URL and the file path.
+```

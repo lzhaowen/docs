@@ -60,6 +60,14 @@
                     "pages": ["en/v1-api-reference/tasks/retrieve-a-task"]
                   }
                 ]
+              },
+              {
+                "group": "Agents Integrations",
+                "pages": [
+                  "use-neural4-d-in-codex",
+                  "use-neural4-d-in-claude-code",
+                  "use-neural4-d-in-antigravity"
+                ]
               }
             ]
           },
@@ -158,6 +166,14 @@
                     "group": "任务",
                     "pages": ["zh/v1-api-reference/tasks/retrieve-a-task"]
                   }
+                ]
+              },
+              {
+                "group": "Agents 接入",
+                "pages": [
+                  "codex-neural4-d",
+                  "claude-code-neural4-d",
+                  "antigravity-neural4-d"
                 ]
               }
             ]
