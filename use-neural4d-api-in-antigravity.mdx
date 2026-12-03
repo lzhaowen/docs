@@ -1,0 +1,144 @@
+---
+title: "Use Neural4D in Antigravity"
+mode: "wide"
+---
+
+Add the Neural4D workflow to the project's root `AGENTS.md` and configure an API key. You can then describe requests directly, and Antigravity will call the Neural4D (N4D) API through terminal commands to generate 3D models, images, and videos — no extra MCP service required.
+
+This guide uses Neural4D API v1. Differences between the App, CLI, and standalone IDE are called out where relevant.
+
+## Before you begin
+
+Make sure you have the following:
+
+- Antigravity installed and usable, with the project that will store the generated assets open.
+- A Neural4D account with API access and available credits.
+
+## 1. Configure the API key
+
+Go to the [Neural4D API Key page](https://www.neural4d.com/account?api) to create and copy a key.
+
+Pick the command for your operating system, replace `<your API key>` with the actual key, and run it in your own terminal. Do not send the key in chat, and do not write it into `AGENTS.md`, source code, or any frontend page.
+
+### macOS (default Zsh)
+
+```bash Bash
+echo 'export NEURAL4D_API_KEY="<your API key>"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+### Linux (Bash)
+
+```bash Bash
+echo 'export NEURAL4D_API_KEY="<your API key>"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Windows (PowerShell)
+
+```powershell PowerShell
+[Environment]::SetEnvironmentVariable("NEURAL4D_API_KEY", "<your API key>", "User")
+$env:NEURAL4D_API_KEY = [Environment]::GetEnvironmentVariable("NEURAL4D_API_KEY", "User")
+```
+
+## 2. Add the AGENTS.md instructions (recommended)
+
+Open the [AGENTS.md template](/antigravity-agents-md) and copy the Neural4D instructions. In your project root, create `AGENTS.md` and paste the instructions into it. If the file already exists, append the instructions below the existing content.
+
+```text
+your-project/
+└── AGENTS.md
+```
+
+After saving, start a new Antigravity session in that project and enter your generation request. No skill installation or special trigger command is needed. See the [Antigravity Rules documentation](https://antigravity.google/docs/rules/) for scope, loading behavior, and budget limits.
+
+## 3. Generate your first 3D model
+
+The example below creates a real generation task and consumes credits:
+
+Text to 3D
+
+> Use Neural4D to generate a 3D model of a white ceramic teapot with PBR materials, one model only. When done, download the GLB to assets/neural4d/ and tell me the file path, the task ID, and the credit usage returned by the API.
+
+![Image](/images/image-22.png "Image")
+
+Image to 3D:
+
+> Use Neural4D to generate a 3D model of the subject in the image with PBR materials. Preserve the subject’s shape and colors, and save the GLB to `assets/neural4d/`. When finished, report the file path, task ID, and credit usage returned by the API.
+
+![Image](/images/image-20.png "Image")
+
+Expected flow:
+
+1. Antigravity checks whether the key is readable and confirms the generation parameters.
+2. It submits a 3D generation task and saves the returned task ID.
+3. It queries the task status and, once complete, downloads the GLB.
+4. It confirms the file exists and is non-empty, then returns the task ID, the actual path, and any credit usage info.
+
+Find the `.glb` file mentioned in the reply under `assets/neural4d/` to confirm the result was saved. A saved file does not mean the visual result has been manually reviewed.
+
+If the task does not finish within the current wait, Antigravity should return the task ID and latest status so you can continue querying later. Stopping the local wait does not cancel the server-side task.
+
+## 4. Query an existing task and download results
+
+Replace `<task ID>` with the real ID:
+
+> Query Neural4D task \<task ID>. If it succeeded, download the result to assets/neural4d/; if it is still generating, tell me the current status. Do not create a new task.
+
+Querying a task and regenerating are different operations. When resuming after an interrupted session, network problem, or failed download, use the original task ID.
+
+If a generation request times out and you never received a task ID, the submission outcome may be unknown. Do not immediately ask for an automatic retry, to avoid double billing.
+
+### Preview the downloaded GLB
+
+> Provide a local preview of the GLB just downloaded, with rotation and zoom, preferring the project's existing viewing capability.
+
+![Image](/images/image-23.png "Image")
+
+![Image](/images/image-24.png "Image")
+
+This makes Antigravity use an existing viewer or prepare a local preview page; it does not mean the client natively supports all GLB files. The preview only loads the downloaded model, does not use the API key, and does not submit a generation task. A local server and browser access may require separate approval.
+
+## 5. Other usage examples
+
+Before using reference images, put the assets into the project and replace the paths below with real paths.
+
+### Multiple views of the same object to 3D
+
+> Use Neural4D to generate a 3D model of the same chair from multiple views. These two images are the front and back views of one object, not two separate objects.
+
+### Multiple photos, generated separately
+
+> Use Neural4D to turn references/chair.png and references/table.png into 3D models separately, one model per image, two in total. Save the results separately; do not treat them as multi-view inputs of the same object.
+
+### Generate an image
+
+> Use Neural4D to generate a product shot of a white ceramic teapot, one image only, saved to assets/images/.
+
+### Product image to video
+
+> Use Neural4D to generate a product showcase video using references/teapot.png as the first frame, with a slow orbit around the object while keeping the teapot's shape and material stable. Check the available models' duration and aspect-ratio limits first, then generate a video with the applicable parameters.
+
+Model and parameter support follows the corresponding API docs; parameters cannot be freely shared across different output types.
+
+## Alternative: use a Skill
+
+If you prefer to load the Neural4D workflow on demand, you can use a Skill instead of the `AGENTS.md` configuration above. Choose one approach — don't maintain the same workflow in both places.
+
+### Install the 3D skill from npm
+
+With Node.js 18.17 or later and npm installed, run the command for your operating system from the **project root**.
+
+**macOS and Linux**
+
+```sh
+npx neural4d-generate-3d@0.1.0 install --target agents
+```
+
+**Windows (PowerShell)**
+
+```powershell
+npx.cmd neural4d-generate-3d@0.1.0 install --target agents
+```
+
+Set `N4D_API_KEY` in the agent’s execution environment before calling the API. Open a new project session and ask “Read the n4d-generate-3d skill and list its supported inputs without submitting a task.”

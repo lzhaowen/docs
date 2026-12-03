@@ -62,11 +62,29 @@
                 ]
               },
               {
-                "group": "Agents Integrations",
+                "group": "Agent Integrations",
                 "pages": [
-                  "use-neural4-d-in-codex",
-                  "use-neural4-d-in-claude-code",
-                  "use-neural4-d-in-antigravity"
+                  {
+                    "group": "Codex Integration",
+                    "pages": [
+                      "use-neural4d-api-in-codex",
+                      "codex-agents-md"
+                    ]
+                  },
+                  {
+                    "group": "Claude Code Integration",
+                    "pages": [
+                      "use-neural4d-api-in-claude-code",
+                      "claude-code-claude-md"
+                    ]
+                  },
+                  {
+                    "group": "Antigravity Integration",
+                    "pages": [
+                      "use-neural4d-api-in-antigravity",
+                      "antigravity-agents-md"
+                    ]
+                  }
                 ]
               }
             ]
@@ -171,9 +189,27 @@
               {
                 "group": "Agents 接入",
                 "pages": [
-                  "codex-neural4-d",
-                  "claude-code-neural4-d",
-                  "antigravity-neural4-d"
+                  {
+                    "group": "Codex 接入",
+                    "pages": [
+                      "zh/use-neural4d-api-in-codex",
+                      "zh/codex-agents-md"
+                    ]
+                  },
+                  {
+                    "group": "Claude Code 接入",
+                    "pages": [
+                      "zh/use-neural4d-api-in-claude-code",
+                      "zh/claude-code-claude-md"
+                    ]
+                  },
+                  {
+                    "group": "Antigravity 接入",
+                    "pages": [
+                      "zh/use-neural4d-api-in-antigravity",
+                      "zh/antigravity-agents-md"
+                    ]
+                  }
                 ]
               }
             ]
@@ -298,5 +334,8 @@
       "source": "/en-v1-api-reference/:path*",
       "destination": "/en/v1-api-reference/:path*"
     }
-  ]
+  ],
+  "styling": {
+    "codeblocks": "system"
+  }
 }

@@ -1,0 +1,157 @@
+---
+title: "Use Neural4D in Codex"
+mode: "wide"
+---
+
+This guide shows you how to set up Codex to call the Neural4D (N4D) API while working on your projects. You can generate 3D models, images, and videos, then save the results to a directory of your choice.
+
+Add the Neural4D instructions to your project's `AGENTS.md` and configure your API key. Then describe what you want Codex to generate—no special commands required. Codex makes API calls using commands or scripts in its execution environment, so you do not need to deploy an additional MCP server.
+
+This guide uses Neural4D API v1.
+
+## Before you begin
+
+Make sure you have Codex and a Neural4D account with API access and enough credits to generate a model.
+
+## 1. Configure your API key
+
+Go to the [Neural4D API Key page](https://www.neural4d.com/account?api) to create and copy a key.
+
+Choose the commands for your operating system below. Replace `<YOUR_API_KEY>` with the key you just copied, then paste the commands into your own terminal and run them.
+
+### macOS (default Zsh shell)
+
+Open Terminal and run:
+
+```bash Bash
+echo 'export NEURAL4D_API_KEY="<YOUR_API_KEY>"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+### Linux (Bash)
+
+Open a terminal and run:
+
+```bash Bash
+echo 'export NEURAL4D_API_KEY="<YOUR_API_KEY>"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Windows
+
+Open PowerShell and run:
+
+```powershell PowerShell
+[Environment]::SetEnvironmentVariable("NEURAL4D_API_KEY", "<YOUR_API_KEY>", "User")
+$env:NEURAL4D_API_KEY = [Environment]::GetEnvironmentVariable("NEURAL4D_API_KEY", "User")
+```
+
+Codex reads the key from the `NEURAL4D_API_KEY` environment variable. On your first generation request, it checks whether the variable is configured and prompts you to resolve any issues if it cannot read it.
+
+These commands save the key in your local user configuration. On macOS and Linux, they write it to the corresponding shell configuration file.
+
+## 2. Add AGENTS.md instructions (recommended)
+
+On macOS, open the **…** menu next to your project in the Codex desktop sidebar and choose **Reveal in Finder** to locate the project folder.
+
+![Image](/images/image-16.png "Image")
+
+Open the [AGENTS.md template](/codex-agents-md) and copy the Neural4D instructions. In your project root, create `AGENTS.md` and paste the instructions into it. If the file already exists, append the instructions below the existing content.
+
+```text Project
+your-project/
+└── AGENTS.md
+```
+
+The template reads your API key from the `NEURAL4D_API_KEY` environment variable.
+
+Save the file and start a new Codex session in that project. You can then enter the generation request in the next step. You do not need to install a skill or use a special activation command.
+
+For instruction scope and loading rules, see the [official Codex documentation](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
+
+## 3. Generate your first 3D model
+
+The following example creates a real generation task and uses credits.
+
+Text to 3D:
+
+> Use Neural4D to generate one 3D model of a white ceramic teapot with PBR materials. Generate only one model. When it is ready, download the GLB to assets/neural4d/ and report the file path, task ID, and credit usage returned by the API.
+
+![Image](/images/image-12.png "Image")
+
+Image to 3D:
+
+> Use Neural4D to generate a 3D model of the subject in the image with PBR materials. Preserve the subject’s shape and colors, and save the GLB to `assets/neural4d/`. When finished, report the file path, task ID, and credit usage returned by the API.
+
+![Image](/images/image-15.png "Image")
+
+Here is what to expect:
+
+1. Codex checks the environment variable, reads the key, and submits one 3D generation task.
+2. It saves the task ID and checks the task status.
+3. Once generation succeeds, it downloads the GLB and checks that the file exists and is not empty.
+4. It reports the task ID, file path, and credit usage information, if available. 
+
+To confirm that the result has been saved, find the `.glb` file mentioned in the response in your project's `assets/neural4d/` directory.
+
+If the task does not finish within the current waiting period, Codex should return the task ID and latest status so you can check again later. Stopping the local wait does not cancel the task on the server.
+
+## 4. Check an existing task and download the results
+
+Replace `<TASK_ID>` in the example with your actual task ID:
+
+> Check Neural4D task \<TASK_ID>. If it has succeeded, download the results to assets/neural4d/. If it is still generating, tell me its current status. Do not create a new task.
+
+Checking a task and generating again are different operations. When recovering from an interrupted session, a network issue, or a failed download, use the original task ID.
+
+### Preview a downloaded GLB
+
+> Provide a local preview of the GLB you just downloaded, with rotation and zoom controls. Reuse the project's existing viewing tools where possible.
+
+To see how your model looks, send the request above and ask Codex to prepare a local preview with rotation and zoom controls. The preview only loads the downloaded model; it does not use your API key or submit a generation task.
+
+![Image](/images/image-1.png "Image")
+
+![Image](/images/image-9.png "Image")
+
+## 5. More examples
+
+Before trying an example that uses images, add your source images to the project and replace the example image paths with their actual paths.
+
+### Generate a 3D model from multiple views of the same object
+
+> Use Neural4D to generate a 3D model of the same chair from multiple views. These images show the front and back of one object, not two separate objects.
+
+### Generate an image
+
+> Use Neural4D to generate one product image of a white ceramic teapot. Generate only one image and save it to assets/images/.
+
+### Turn a product image into a video
+
+> Use Neural4D to generate a product showcase video using references/teapot.png as the first frame. Have the camera slowly orbit the teapot while keeping its shape and materials consistent. First check the duration and aspect ratio limits of the available models, then generate one video using supported parameters.
+
+Refer to the relevant API documentation for supported models and parameters. Reference assets will be uploaded to Neural4D for this request.
+
+## Alternative: Use a skill
+
+If you prefer to load the Neural4D workflow on demand, you can use a skill instead of the AGENTS.md setup above. Choose one of these two approaches.
+
+### Install the 3D skill from npm
+
+With Node.js 18.17 or later and npm installed, run the command for your operating system from the **project root**.
+
+**macOS and Linux**
+
+```sh Bash
+npx neural4d-generate-3d@0.1.0 install --target agents
+```
+
+**Windows (PowerShell)**
+
+```powershell PowerShell
+npx.cmd neural4d-generate-3d@0.1.0 install --target agents
+```
+
+Set `N4D_API_KEY` in the agent’s execution environment before calling the API. Open a new project session and ask “Read the n4d-generate-3d skill and list its supported inputs without submitting a task.”
+
+If the skill does not appear, check the path and the `name` and `description` fields in the file. Restart Codex if needed. See the [Codex skill documentation](https://learn.chatgpt.com/docs/build-skills).

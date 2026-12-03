@@ -1,0 +1,163 @@
+---
+title: "Use Neural4D in Claude Code"
+mode: "wide"
+---
+
+This guide shows you how to set up Claude Code to call the Neural4D (N4D) API while working on your projects. Generate 3D models, images, and videos, then save the results to a directory of your choice.
+
+Add the Neural4D instructions to your project's `CLAUDE.md` and configure your API key. Then describe what you want Claude Code to generate. Claude Code makes API calls using commands or scripts in its execution environment, so you do not need to deploy an additional MCP server.
+
+This guide uses Neural4D API v1 and primarily covers the Claude Code CLI.
+
+## Before you begin
+
+Make sure you have:
+
+- Claude Code installed and signed in. See the [official quickstart](https://code.claude.com/docs/en/quickstart).
+- A Neural4D account with API access and credits for generation.
+
+## 1. Configure your API key
+
+Go to the [Neural4D API Key page](https://www.neural4d.com/account?api) to create and copy a key.
+
+Choose the commands for your operating system below. Replace `<YOUR_API_KEY>` with your key, then run the commands in your own terminal. Do not send your key in chat.
+
+### macOS (default Zsh shell)
+
+```bash Bash
+echo 'export NEURAL4D_API_KEY="<YOUR_API_KEY>"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+### Linux (Bash)
+
+```bash Bash
+echo 'export NEURAL4D_API_KEY="<YOUR_API_KEY>"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Windows (PowerShell)
+
+```powershell PowerShell
+[Environment]::SetEnvironmentVariable("NEURAL4D_API_KEY", "<YOUR_API_KEY>", "User")
+$env:NEURAL4D_API_KEY = [Environment]::GetEnvironmentVariable("NEURAL4D_API_KEY", "User")
+```
+
+These commands save the key in your local user configuration. On macOS and Linux, they write it to the corresponding shell configuration file. When replacing a key, update the existing entry instead of repeatedly appending new entries.
+
+In the same terminal where you configured the key, navigate to your project and start Claude Code:
+
+```bash
+cd /path/to/your-project
+claude
+```
+
+Replace `/path/to/your-project` with your actual project path.
+
+If you use an IDE extension, desktop app, WSL, container, or remote environment, confirm that the **environment actually executing commands** can read `NEURAL4D_API_KEY`. Variables from your host machine or another terminal are not automatically transferred to those environments. Restarting an app alone may not resolve this. For WSL, configure the variable inside WSL using the Linux instructions.
+
+The workflow instructs Claude Code to check the variable before the first generation request. You can also ask:
+
+> Check whether NEURAL4D_API_KEY is configured in the current execution environment. Report only whether it is configured. Do not display the key, request headers, or variable value, and do not submit a generation task.
+
+This checks whether the variable is present; it does not verify key validity or available credits.
+
+## 2. Add CLAUDE.md instructions (recommended)
+
+Open the [CLAUDE.md template](/claude-code-claude-md) and copy the Neural4D instructions. In your project root, create `CLAUDE.md` and paste the instructions into it. If the file already exists, append the instructions below the existing content.
+
+```text
+your-project/
+└── CLAUDE.md
+```
+
+Use the uppercase filename `CLAUDE.md`. It contains the Neural4D instructions directly and does not import another project instruction file. No YAML frontmatter, skill installation, or activation command is required. The template contains no key; credentials are read from the environment variable.
+
+The standalone file groups specific, verifiable instructions by scope, credentials, API usage, generation, task status, downloads, and recovery, and stays below 200 lines. See the [official instruction-writing recommendations](https://code.claude.com/docs/en/memory#write-effective-instructions).
+
+## 3. Generate your first 3D model
+
+The following example creates a real generation task and uses Neural4D credits:
+
+Text to 3D:
+
+> Use Neural4D to generate one 3D model of a white ceramic teapot with PBR materials. Generate only one model. When it is ready, download the GLB to assets/neural4d/ and report the file path, task ID, and credit usage returned by the API.
+
+![03 Issue Instruction](/images/03-issue-instruction-1.png "03 Issue Instruction")
+
+Image to 3D:
+
+> Use Neural4D to generate a 3D model of the subject in the image with PBR materials. Preserve the subject’s shape and colors, and save the GLB to `assets/neural4d/`. When finished, report the file path, task ID, and credit usage returned by the API.
+
+![企业微信截图 66010346 D07b 4797 Ae86 47ee79061af8](/images/企业微信截图_66010346-d07b-4797-ae86-47ee79061af8.png "企业微信截图 66010346 D07b 4797 Ae86 47ee79061af8")
+
+Here is what to expect:
+
+1. Claude Code checks the environment variable, reads the key, and submits one 3D generation task.
+2. It saves the task ID and periodically checks task status.
+3. Once generation succeeds, it downloads the GLB and checks that the file exists and is not empty.
+4. It reports the task ID, actual saved path, and credit usage information, if returned by the API.
+
+Find the `.glb` file mentioned in the response in your project's `assets/neural4d/` directory.
+
+If the task does not finish within the current waiting period, Claude Code should return the task ID and latest status so you can check again later. Stopping the local wait does not cancel the task on the server.
+
+## 4. Check an existing task and download results
+
+Replace `<TASK_ID>` with your actual task ID:
+
+> Check Neural4D task . If it has succeeded, download the results to assets/neural4d/. If it is still generating, tell me its current status. Do not create a new task.
+
+Checking a task and generating again are different operations. After an interrupted session, network issue, or failed download, use the original task ID to resume work and avoid duplicate generation and charges.
+
+### Preview a downloaded GLB
+
+> Provide a local preview of the GLB you just downloaded, with rotation and zoom controls. Reuse the project's existing model-viewing tools where possible.
+
+The preview only loads the downloaded model. It does not read your API key or submit a generation task. If a local server is needed, Claude Code should return a working preview URL. The server must remain running for the preview to stay accessible.
+
+![06 Download Verify](/images/06-download-verify-1.png "06 Download Verify")
+
+![企业微信截图 658db1a7 3ecb 405f A982 9ec135b3e1c1](/images/企业微信截图_658db1a7-3ecb-405f-a982-9ec135b3e1c1.png "企业微信截图 658db1a7 3ecb 405f A982 9ec135b3e1c1")
+
+## 5. More examples
+
+Before trying an image-based example, add your source assets to the project and replace the example paths with actual paths. Reference assets will be uploaded to Neural4D for the request.
+
+### Generate a model from multiple views of one object
+
+> Use Neural4D to generate one 3D model of a chair from multiple views. These images show the front and back of the same chair, not two separate objects.
+
+### Generate an image
+
+> Use Neural4D to generate one product image of a white ceramic teapot. Generate only one image and save it to assets/images/.
+
+### Turn a product image into a video
+
+> Use Neural4D to generate a product showcase video using references/teapot.png as the first frame. Have the camera slowly orbit the teapot while keeping its shape and materials consistent. First check the duration and aspect ratio limits of the available models, then generate one video using supported parameters.
+
+Refer to the relevant API documentation for supported models, modes, and parameters.
+
+## Alternative: Load the workflow on demand with a skill
+
+If you prefer to load the workflow only when needed, use a skill instead of the full `CLAUDE.md` template. Choose one approach to avoid maintaining duplicate instructions.
+
+### Install the 3D skill from npm
+
+With Node.js 18.17 or later and npm installed, run the command for your operating system from the **project root**.
+
+**macOS and Linux**
+
+```sh Bash
+npx neural4d-generate-3d@0.1.0 install --dir .claude/skills
+```
+
+**Windows (PowerShell)**
+
+```powershell PowerShell
+npx.cmd neural4d-generate-3d@0.1.0 install --dir .claude/skills
+```
+
+Set `N4D_API_KEY` in the agent’s execution environment before calling the API. Open a new project session and ask “Read the n4d-generate-3d skill and list its supported inputs without submitting a task.”
+
+The Claude Code invocation is `/neural4d`. If the skill is not recognized, check its path, `name`, and `description`, then retry in a new session. See the [official skill documentation](https://code.claude.com/docs/en/skills).

@@ -1,0 +1,72 @@
+---
+title: "Codex AGENTS.md"
+mode: "wide"
+---
+
+# Neural4D workflow
+
+Follow this workflow when the user asks to generate assets, check tasks, or download results using Neural4D (N4D). These rules apply only to Neural4D tasks.
+
+## Prerequisites and credentials
+
+- Read the API key only from the `NEURAL4D_API_KEY` environment variable in the execution environment. When checking configuration, report only whether it is configured. Do not output the variable value, authorization headers, or debug logs containing the key.
+- If the variable is missing, ask the user to configure it in the environment where Codex actually runs. Do not ask the user to send the key in chat, and do not write it into source code, instruction files, or frontend pages.
+- Use an HTTP client or script available in the current environment to make requests. Providing instructions does not grant network access, command execution, or directory write permissions. If a required capability is unavailable, explain the specific blocker.
+- Submit generation tasks only when the user requests generation. Do not create new tasks when checking configuration, checking existing tasks, or downloading their results.
+
+## API and parameter selection
+
+Base URL: `https://api.neural4d.com/openapi/v1`. Use `Authorization: Bearer <KEY_FROM_ENVIRONMENT_VARIABLE>` for requests to this API. Use JSON for generation requests and multipart/form-data for uploads.
+
+Read the relevant endpoint documentation for the current request before calling the API. Confirm required fields, nesting, model capabilities, and parameter limits. Do not infer parameters from the structure of other endpoints.
+
+| Operation | Endpoint | Parameter reference |
+| --- | --- | --- |
+| Generate 3D models | `POST /3dmodels/generations` | [https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md) |
+| Generate images | `POST /images/generations` | [https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md) |
+| Generate videos | `POST /videos/generations` | [https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md) |
+| Upload assets | `POST /files` | [https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md](https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md) |
+| Check a task | `GET /tasks/task-info` | [https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md](https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md) |
+
+Documentation index: [https://docs.neural4d.com/llms.txt](https://docs.neural4d.com/llms.txt). <br />If the required parameter documentation cannot be retrieved, explain what information is missing. Do not submit a paid request using guessed parameters.
+
+### 3D generation
+
+- Text-to-3D: This guide uses `dreamtech/neural4d-2.5`. Explicitly include `model` in the request. The maximum length of `prompt` is 500 characters. For a single object, emphasize its shape, materials, and style.
+- If no quantity is specified, use `n: 1` for text, single-image, and multi-view generation. Batch mode generates one model per reference image, with the quantity determined by the input array. Do not apply the single-image mode's `n` parameter to batch mode.
+- For PBR materials, set `with_texture: true` and `with_pbr: true`. If the user needs GLB, select a triangle mesh. Multi-view mode has fixed mesh rules; do not add `topology` in that mode.
+- Single-image-to-3D: Use `input_references` containing one `{ "type": "image", "file_id": "FILE_ID_RETURNED_BY_UPLOAD" }` object.
+- Generate separate models for multiple independent objects: Use batch `input_references`, with each item representing one input image.
+- Generate one object from multiple views: Use `multi_view_images`. Each item must contain `view_type` and either `file_id` or `url`. Both `front` and `back` are required. Do not pass `mesh_quality`, `topology`, or `pose` in this mode.
+- Use either `file_id` or `url` in each reference item, not both. Do not put them at the top level of the request. If the purpose of multiple images is unclear, first confirm whether they are multiple views of one object or separate inputs for batch generation.
+
+### Image and video generation
+
+Choose a model and mode based on the user's request and the relevant endpoint documentation. Check resolution, aspect ratio, duration, and reference asset limits. For image-to-video requests, structure parameters such as `frame_images` according to the documentation. Do not reuse the 3D parameter structure for image or video endpoints.
+
+## Submission, status checks, and downloads
+
+1. Establish the requested output type, inputs, and quantity. If the user provides a task ID, check the original task directly.
+2. For local reference assets, check the format and size against the selected generation mode before uploading with `POST /files`. Use the form field `file` and upload one file at a time. Place the top-level `id` returned by the upload in the appropriate reference item for that mode. Publicly downloadable HTTPS URLs may be passed directly where the endpoint documentation allows. A successful upload does not mean the asset meets the requirements of every generation mode.
+3. After submitting a generation task, save the top-level `id` from the response as soon as a `202` response is received. Record the task ID, output type, and target directory in a local task record so work can resume after an interruption. Do not record the key or authorization headers. The default record path is `assets/neural4d/<TASK_ID>/task.json`. If the user specifies a directory, save the record there without overwriting other task records.
+4. Use `GET /tasks/task-info?id=<TASK_ID>` to check a batch task. Use `uuid` to check an individual subtask. Pass only one of `id` or `uuid`.
+5. Continue waiting while the status is `queued` or `processing`. When it is `succeeded` or `failed`, inspect the subtask results. The recommended client policy is to start polling every 5 seconds, gradually increase the interval to a maximum of 30 seconds, and wait for up to 10 minutes per follow-up session. These are adjustable client policies, not API limits or guarantees of completion time.
+6. Download all successful outputs that belong to the current request. Save them to the user's specified directory, or to `assets/neural4d/<TASK_ID>/` if none is specified. Distinguish multiple subtasks by UUID to avoid overwriting files.
+   - 3D: `output.models[].model_urls.glb`, or `model_urls.obj` with `model_urls.mtl` when available and the textures in `texture_urls`. Relative paths and filenames for OBJ, MTL, and texture files must match their references.
+   - Images: `output.images[].url`. Videos: `output.videos[].url`. Save files in the returned format.
+   - Download using the returned signed URLs. Do not attach the Neural4D API key to requests sent to output download URLs.
+7. Confirm that the download request succeeded and that the file exists and is not empty. Report the task status, task ID, actual saved path, failed subtasks, and `usage.credits` if returned. A nonempty file does not establish visual quality or validate every aspect of its file structure. Do not overstate what was verified.
+
+## Errors and recovery
+
+- If a submission timeout, interrupted connection, or server error leaves the outcome unknown, do not automatically resubmit. This avoids duplicate generation. If an ID is available, continue checking the original task. Otherwise, clearly state that the submission outcome is unknown.
+- If a status check returns `429`, follow `Retry-After` when provided; otherwise, back off before checking again. Temporary status-check failures may be retried a limited number of times, but must not trigger a new generation request.
+- For `401`, ask the user to check the key in the actual execution environment. For `403`, use the error code to distinguish credit issues from access-permission issues. For other errors, preserve the API's error code and explanation, removing sensitive information from the output.
+- If the waiting limit is reached or the session is interrupted, retain the task ID and latest status, and explain that the original task can be checked later. Stopping the wait does not cancel the task on the server.
+- If a task fails or only partially succeeds, deliver any successful outputs and explain the failed items. Even if an error is marked as retryable, do not automatically create a new generation task based solely on that flag.
+- If a download URL expires, check the original task again and try any usable URLs returned. If downloading still fails, retain the ID and distinguish the generation status from the download issue. Do not promise that checking the task will refresh its URLs.
+- Do not generate again after a download failure. Resume downloading later using the original task ID.
+
+## Optional preview
+
+Provide a preview only when the user requests one. Prefer the project's existing model-viewing tools. Otherwise, you may create a local preview page that loads the downloaded GLB, supports rotation and zoom, and displays a message if loading fails. If a local server is needed, serve only the output directory and bind it to `127.0.0.1`. The preview page must not read the API key or call generation endpoints. Return a working preview URL and the file path.

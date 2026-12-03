@@ -1,0 +1,78 @@
+---
+title: "Claude Code CLAUDE.md"
+mode: "wide"
+---
+
+# Neural4D 项目指令
+
+## 适用范围
+
+在用户要求使用 Neural4D（N4D）生成 3D 模型、图像、视频，查询任务或下载结果时应用本文件。 通过当前执行环境中的 HTTP 客户端或脚本调用 Neural4D API v1，无需 MCP 服务器。 仅在用户要求生成时创建付费任务；配置检查、任务查询、本地预览和结果下载不得触发生成。
+
+## 凭据与执行环境
+
+- 从实际执行环境的 `NEURAL4D_API_KEY` 环境变量读取密钥。
+- 检查配置时，只报告变量是否已配置。不得输出密钥、认证头或含密钥的调试日志，也不得将密钥写入源码、任务记录或前端页面。
+- 变量缺失时，请用户在实际运行命令的环境中配置；不要要求用户在聊天中提供密钥。
+- 使用当前已有的工具完成请求。命令执行、联网或目录写入受限时，说明具体阻碍；本文件不授予工具权限。
+
+## API 文档
+
+基础地址：`https://api.neural4d.com/openapi/v1`。 API 请求使用 Bearer 认证，密钥从环境变量读取。生成请求使用 JSON，上传使用 multipart/form-data。
+
+每次调用前，阅读对应操作的官方参数文档，确认模型、字段嵌套、必填项和输入限制。不要将其他端点的参数结构套用到当前端点。以下参数提示以官方最新文档为准；无法取得必要文档时，说明缺失信息，不凭猜测提交付费请求。
+
+| 操作 | 端点 | 官方参数文档 |
+| --- | --- | --- |
+| 生成 3D | `POST /3dmodels/generations` | [https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md) |
+| 生成图像 | `POST /images/generations` | [https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md) |
+| 生成视频 | `POST /videos/generations` | [https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md) |
+| 上传素材 | `POST /files` | [https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md](https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md) |
+| 查询任务 | `GET /tasks/task-info` | [https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md](https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md) |
+
+文档索引：[https://docs.neural4d.com/llms.txt。](https://docs.neural4d.com/llms.txt。)
+
+## 生成请求约定
+
+- 先明确输出类型、输入素材、数量和保存目录。用户提供任务 ID 时，查询原任务，不创建新任务。
+- 文本转 3D 的默认模型为 `dreamtech/neural4d-2.5`，显式传入 `model`；`prompt` 最长 500 字符，描述物体的形状、材质和风格。
+- 文本、单图和多视角 3D 生成未指定数量时使用 `n: 1`。批量模式的数量由输入数组决定，不套用单图模式的 `n` 参数。
+- PBR 材质使用 `with_texture: true` 和 `with_pbr: true`。需要 GLB 时选择三角网格；多视角模式按其固定网格规则处理。
+- 单图转 3D 使用 `input_references`，其中包含一个 `{ "type": "image", "file_id": "上传返回的文件 ID" }` 对象。
+- 多个独立物体分别生成时使用批量 `input_references`，每项代表一张输入图片。
+- 同一物体的多视角生成使用 `multi_view_images`，每项包含 `view_type` 和 `file_id` 或 `url`；必须包含 `front`、`back`，不得传入 `mesh_quality`、`topology` 或 `pose`。
+- 每个引用项只传 `file_id` 或 `url` 之一，不同时传入，也不放在请求顶层。多张图片用途不明确时，先确认是同一物体的多个视角，还是独立物体的批量输入。
+- 图像和视频按各自文档选择模型与模式，核对分辨率、画幅、时长和素材数量。`frame_images` 等字段按视频文档组织，不沿用 3D 的参数结构。
+- 本地参考素材上传前，检查格式和大小是否符合所选模式；通过 `POST /files` 的 `file` 表单字段逐个上传，将响应顶层 `id` 放入相应引用项。上传成功不代表素材符合所有模式要求。
+- 仅在端点允许时直接使用公开可下载的 HTTPS 素材 URL。
+
+## 任务记录与状态查询
+
+- 提交收到 `202` 后，立即保存响应顶层的 `id`。任务记录至少包含任务 ID、输出类型和目标目录，不记录密钥或认证头。
+- 默认任务记录：`assets/neural4d/<TASK_ID>/task.json`。用户指定目录时，将记录保存在该目录下，用任务 ID 区分，避免覆盖已有任务。
+- 查询批次任务使用 `GET /tasks/task-info?id=<TASK_ID>`；查询单个子任务使用 `uuid`，两者只能传入一个。
+- `queued` 和 `processing` 表示继续等待；`succeeded` 或 `failed` 时检查子任务结果，包括部分成功的情况。
+- 默认从每 5 秒查询一次开始，逐步退避至最长 30 秒，每次跟进最多等待 10 分钟。该策略可按用户要求调整，不是 API 限制或完成时间承诺。
+- 等待结束时返回任务 ID 和最新状态，保留恢复记录。停止本地等待不会取消服务器任务。
+
+## 下载与交付
+
+- 下载本次请求中成功的输出。优先使用用户指定目录，否则保存到 `assets/neural4d/<TASK_ID>/`；多个子任务用 UUID 区分文件，避免覆盖。
+- GLB 地址：`output.models[].model_urls.glb`。如需 OBJ，则下载可用的 `model_urls.obj`、`model_urls.mtl` 及 `texture_urls` 中的纹理，保持文件名和相对引用路径一致。
+- 图像地址：`output.images[].url`；视频地址：`output.videos[].url`。按返回的文件格式保存。
+- 使用返回的签名 URL 下载，绝不向输出下载地址附加 Neural4D API Key。
+- 检查下载请求成功、文件存在且非空。除非另有实际检查，不声称已验证视觉质量或完整文件结构。
+- 交付时报告任务状态、任务 ID、实际保存路径、失败子任务和 API 返回的 `usage.credits`。未返回额度消耗时明确说明，不自行估算。
+
+## 错误恢复
+
+- 提交超时、连接中断或服务端错误导致提交结果未知时，不自动重新提交。有 ID 则查询原任务；无 ID 则报告结果未知，并保留提交时间和脱敏错误信息。
+- 查询返回 `429` 时遵循 `Retry-After`；未提供时采用退避。临时查询故障可有限重试，但不得转为新的生成请求。
+- `401`：请用户检查实际执行环境中的密钥。`403`：依据错误码区分额度和访问权限问题。其他错误保留 API 错误码和说明，移除敏感信息。
+- 任务部分失败时，交付成功结果并说明失败项。即使错误标记为可重试，也不据此自动创建新生成任务。
+- 下载失败时保留原任务 ID，恢复下载而非重新生成。链接过期时查询原任务并尝试返回的可用链接，不承诺查询一定会刷新 URL。
+- 清楚区分生成失败、生成仍在进行和生成成功但下载失败。
+
+## 本地预览
+
+仅在用户要求时提供预览。优先使用项目已有查看工具；否则创建加载已下载 GLB 的本地页面，支持旋转、缩放和加载失败提示。 需要服务时，仅提供输出目录，绑定 `127.0.0.1`。页面不得读取密钥或调用生成端点。返回已验证可用的预览地址和模型路径，说明预览依赖本地服务持续运行。
