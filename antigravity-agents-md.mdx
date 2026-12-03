@@ -10,8 +10,9 @@ Follow this workflow when the user asks to generate assets, check tasks, or down
 ## Prerequisites and credentials
 
 - Read the API key only from the `NEURAL4D_API_KEY` environment variable in the execution environment. When checking configuration, report only whether it is configured. Do not output the variable value, authorization headers, or debug logs containing the key.
-- If the variable is missing, ask the user to configure it in the environment where Codex actually runs. Do not ask the user to send the key in chat, and do not write it into source code, instruction files, or frontend pages.
-- Use an HTTP client or script available in the current environment to make requests. Providing instructions does not grant network access, command execution, or directory write permissions. If a required capability is unavailable, explain the specific blocker.
+- If the variable is missing, ask the user to configure it in the environment where Antigravity executes the request. Do not ask the user to send the key in chat, and do not write it into source code, instruction files, or frontend pages.
+- Check the variable in the same terminal or runtime that will send the request. A desktop session, terminal, or remote workspace may have its own environment.
+- Use an HTTP client or script available in the current environment to make requests. Providing instructions does not grant network access, command execution, or directory write permissions. If a required capability is unavailable, identify the blocked operation and use Antigravity’s permission prompt if access is needed. If a task ID already exists, resume that task once access is available.
 - Submit generation tasks only when the user requests generation. Do not create new tasks when checking configuration, checking existing tasks, or downloading their results.
 
 ## API and parameter selection
@@ -20,15 +21,7 @@ Base URL: `https://api.neural4d.com/openapi/v1`. Use `Authorization: Bearer <KEY
 
 Read the relevant endpoint documentation for the current request before calling the API. Confirm required fields, nesting, model capabilities, and parameter limits. Do not infer parameters from the structure of other endpoints.
 
-| Operation | Endpoint | Parameter reference |
-| --- | --- | --- |
-| Generate 3D models | `POST /3dmodels/generations` | [https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md) |
-| Generate images | `POST /images/generations` | [https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md) |
-| Generate videos | `POST /videos/generations` | [https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md) |
-| Upload assets | `POST /files` | [https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md](https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md) |
-| Check a task | `GET /tasks/task-info` | [https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md](https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md) |
-
-Documentation index: [https://docs.neural4d.com/llms.txt](https://docs.neural4d.com/llms.txt). <br />If the required parameter documentation cannot be retrieved, explain what information is missing. Do not submit a paid request using guessed parameters.
+If the required parameter documentation cannot be retrieved, explain what information is missing. Do not submit a paid request using guessed parameters.
 
 ### 3D generation
 
@@ -69,4 +62,4 @@ Choose a model and mode based on the user's request and the relevant endpoint do
 
 ## Optional preview
 
-Provide a preview only when the user requests one. Prefer the project's existing model-viewing tools. Otherwise, you may create a local preview page that loads the downloaded GLB, supports rotation and zoom, and displays a message if loading fails. If a local server is needed, serve only the output directory and bind it to `127.0.0.1`. The preview page must not read the API key or call generation endpoints. Return a working preview URL and the file path.
+Provide a preview only when the user requests one. Prefer the project's existing model-viewing tools. Otherwise, you may create a local preview page that loads the downloaded GLB, supports rotation and zoom, and displays a message if loading fails. If a local server is needed, serve only the output directory and bind it to `127.0.0.1`. The preview page must not read the API key or call generation endpoints. Return the preview URL and the file path. Report a successful visual check only after the browser has loaded the model.

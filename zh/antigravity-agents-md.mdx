@@ -5,68 +5,68 @@ mode: "wide"
 
 # Neural4D 工作流
 
-当用户要求使用 Neural4D（N4D）生成资产、查询任务或下载结果时，遵循以下流程。这些规则仅适用于 Neural4D 相关任务。
+当用户要求使用 Neural4D（N4D）生成资产、查询任务或下载结果时，按以下流程操作。规则仅适用于 Neural4D 任务。
 
-## 执行前提与密钥
+## 执行环境与密钥
 
-- 仅从执行环境的 `NEURAL4D_API_KEY` 环境变量读取密钥。检查时只输出是否已配置，不输出变量值、请求鉴权头或包含密钥的调试日志。
-- 变量缺失时，提示用户在 Codex 实际运行环境中配置；不要要求用户把密钥发送到聊天，也不要把密钥写入源码、指令文件或前端页面。
-- 使用当前环境可用的 HTTP 客户端或脚本执行请求。仅提供指令不代表环境已有网络访问、命令执行或目录写入权限；能力不可用时说明具体阻碍。
-- 仅在用户请求生成时提交生成任务。查询、下载已有任务或检查配置时，不创建新任务。
+- 仅从执行环境的 `NEURAL4D_API_KEY` 环境变量读取 API 密钥。检查配置时只报告是否已配置。不要输出变量值、鉴权请求头或含有密钥的调试日志。
+- 在 Antigravity 实际发送请求的终端或运行环境中检查变量。桌面会话、终端和远程工作区可能使用不同的环境。如果变量缺失，请用户在该执行环境中配置。不要要求用户在聊天中发送密钥，也不要将密钥写入源码、指令文件或前端页面。
+- 使用当前环境可用的 HTTP 客户端或脚本发送请求。网络访问、命令执行和目录写入取决于实际权限。操作受限时，说明具体卡在哪一步，并在需要时通过 Antigravity 的权限提示申请相应权限。已有任务 ID 时，权限恢复后继续原任务。
+- 仅在用户要求生成时提交生成任务。检查配置、查询已有任务或下载其结果时，不创建新任务。
 
 ## API 与参数选择
 
-根地址：`https://api.neural4d.com/openapi/v1`。 对该 API 的请求使用 `Authorization: Bearer <环境变量中的密钥>`。生成请求使用 JSON；上传使用 multipart/form-data。
+API 根地址为 `https://api.neural4d.com/openapi/v1`。调用该 API 时使用 `Authorization: Bearer <KEY_FROM_ENVIRONMENT_VARIABLE>`，将占位符替换为从环境变量读取的密钥。生成请求使用 JSON，上传使用 multipart/form-data。
 
-按当前需求读取对应接口文档，确认必填字段、嵌套层级、模型能力和参数限制后调用；不要凭其他接口的结构猜测参数。
+调用前，先阅读本次操作对应的接口文档，确认必填字段、嵌套层级、模型能力和参数限制。不要从其他接口推断参数结构。
 
-| 操作 | 接口 | 参数参考 |
+| 操作 | 接口 | 参数文档 |
 | --- | --- | --- |
-| 生成 3D | `POST /3dmodels/generations` | [https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md) |
-| 生成图片 | `POST /images/generations` | [https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md) |
-| 生成视频 | `POST /videos/generations` | [https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md](https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md) |
-| 上传素材 | `POST /files` | [https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md](https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md) |
-| 查询任务 | `GET /tasks/task-info` | [https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md](https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md) |
+| 生成 3D 模型 | `POST /3dmodels/generations` | [3D 生成参数](https://docs.neural4d.com/en/v1-api-reference/3d-generation/create-3d-generation-tasks.md) |
+| 生成图片 | `POST /images/generations` | [图片生成参数](https://docs.neural4d.com/en/v1-api-reference/image-generation/create-image-generation-tasks.md) |
+| 生成视频 | `POST /videos/generations` | [视频生成参数](https://docs.neural4d.com/en/v1-api-reference/video-generation/create-video-generation-tasks.md) |
+| 上传素材 | `POST /files` | [上传文件](https://docs.neural4d.com/en/v1-api-reference/files/upload-a-file.md) |
+| 查询任务 | `GET /tasks/task-info` | [查询任务详情](https://docs.neural4d.com/en/v1-api-reference/tasks/retrieve-a-task.md) |
 
-文档索引：[https://docs.neural4d.com/llms.txt](https://docs.neural4d.com/llms.txt)<br />无法取得所需参数说明时，说明缺少哪些信息，不尝试提交猜测的付费请求。
+可通过[文档索引](https://docs.neural4d.com/llms.txt)查找接口说明。无法获取所需参数说明时，指出缺少哪些信息，不要使用猜测的参数提交付费请求。
 
-### 3D 场景
+### 3D 生成
 
-- 文本生成：本指南选用 `dreamtech/neural4d-2.5`，请求中显式传入 `model`。`prompt` 最多 500 字符；单件物体的描述应突出轮廓、材质和风格。
-- 未指定数量时，文本、单图和多视角生成使用 `n: 1`。批量模式每张参考图生成一个模型，数量由输入数组决定，不套用单图模式的 `n`。
-- 需要 PBR 时，设置 `with_texture: true` 和 `with_pbr: true`。用户需要 GLB 时选三角网格；多视角模式已有固定网格规则，不额外传入 `topology`。
-- 单图转 3D：使用 `input_references`，包含一个 `{ "type": "image", "file_id": "上传返回的文件 ID" }` 对象。
-- 多个独立物体分别生成：使用批量 `input_references`，每项代表一个输入图像。
-- 同一物体多视角生成：使用 `multi_view_images`，每项包含 `view_type` 和 `file_id` 或 `url`，必须有 `front` 与 `back`。该模式不传 `mesh_quality`、`topology` 或 `pose`。
-- 每个参考项的 `file_id` 与 `url` 二选一；不要放到请求顶层。多张图片的用途不清楚时，先确认是多视角还是批量生成。
+- 文本生成 3D 时，使用 `dreamtech/neural4d-2.5`，并在请求中显式传入 `model`。`prompt` 最多 500 个字符。描述单个物体时，突出其轮廓、材质和风格。
+- 用户未指定数量时，文本、单图和多视角生成默认使用 `n: 1`。批量模式每张参考图生成一个模型，数量由输入数组决定，不传单图模式的 `n`。
+- 需要 PBR 材质时，设置 `with_texture: true` 和 `with_pbr: true`。用户需要 GLB 时选择三角网格。多视角模式使用固定网格规则，无需额外传入 `topology`。
+- 单图转 3D 时，在 `input_references` 中传入一个 `{ "type": "image", "file_id": "FILE_ID_RETURNED_BY_UPLOAD" }` 对象，将占位符替换为上传返回的文件 ID。
+- 多张图片分别对应独立物体时，使用批量 `input_references`，每项对应一张输入图。
+- 同一物体的多视角生成使用 `multi_view_images`。每项包含 `view_type`，并提供 `file_id` 或 `url`。必须包含正面 `front` 和背面 `back`。该模式不传 `mesh_quality`、`topology` 或 `pose`。
+- 每个参考项中的 `file_id` 与 `url` 二选一，放在参考项内。多张图片的用途不明确时，先确认它们是同一物体的不同视角，还是需要分别生成模型的独立输入。
 
-### 图片与视频场景
+### 图片与视频生成
 
-根据用户需求及对应接口文档选择模型和模式，检查分辨率、画幅、时长及参考素材限制。图片转视频时按文档组织 `frame_images` 等参数。不要将 3D 的参数结构直接用于图片或视频接口。
+根据用户需求和对应接口文档选择模型与模式，核对分辨率、画幅、时长及参考素材限制。图片转视频时，按视频接口文档组织 `frame_images` 等参数。图片和视频接口各自使用其文档规定的请求结构。
 
 ## 提交、查询与下载
 
-1. 明确用户请求的产物类型、输入和数量。用户提供任务 ID 时，直接查询原任务。
-2. 有本地参考素材时，按所选生成模式先检查格式和大小，再使用 `POST /files` 上传，表单字段为 `file`，一次一个文件。将返回的顶层 `id` 放入该模式的参考项。公开可下载的 HTTPS URL 可按接口说明直接传入。上传成功不代表素材满足所有生成模式的限制。
-3. 提交生成任务后，收到 `202` 即保存响应顶层 `id`。将任务 ID、产物类型、目标目录记录到本地任务记录中，供中断后恢复；不记录密钥或鉴权头。默认记录路径为 `assets/neural4d/<任务 ID>/task.json`，用户指定目录时放在该目录并避免覆盖其他任务记录。
-4. 使用 `GET /tasks/task-info?id=<任务 ID>` 查询批量任务；查询单个子任务时使用 `uuid`。`id` 与 `uuid` 仅传其一。
-5. `queued`、`processing` 时继续等待；`succeeded`、`failed` 时检查子项结果。客户端建议初始轮询间隔为 5 秒，持续等待时逐步延长至最多 30 秒，单次跟进最多 10 分钟；这些是可调整的客户端策略，不是 API 限制或完成时长承诺。
-6. 下载所有已成功且属于本次请求的产物。保存到用户指定目录，未指定则使用 `assets/neural4d/<任务 ID>/`。多个子项按 UUID 区分，避免文件相互覆盖。
-   - 3D：`output.models[].model_urls.glb`，或 `model_urls.obj`、可用的 `model_urls.mtl` 及 `texture_urls` 中的贴图。OBJ、MTL 和贴图的相对路径及文件名应匹配引用。
-   - 图片：`output.images[].url`；视频：`output.videos[].url`。按返回格式保存。
-   - 下载使用返回的签名 URL，不向产物下载地址附带 Neural4D API Key。
-7. 确认下载请求成功、文件存在且非空；返回任务状态、任务 ID、实际保存路径、失败子项和 `usage.credits`（若返回）。文件非空不等于视觉质量或所有格式结构已验证，不夸大验证范围。
+1. 明确产物类型、输入和数量。用户提供任务 ID 时，直接查询原任务。
+2. 使用本地参考素材时，先按所选模式检查格式和大小。调用 `POST /files` 时，表单字段为 `file`，每次上传一个文件。将响应顶层的 `id` 填入该模式对应的参考项。接口允许时，可直接使用公开可下载的 HTTPS URL。上传成功后仍需满足所选生成模式的素材要求。
+3. 提交后收到 `202` 响应时，立即保存响应顶层的 `id`。将任务 ID、产物类型和目标目录记录到本地，以便中断后恢复。默认记录路径为 `assets/neural4d/<TASK_ID>/task.json`。用户指定目录时，将记录存入该目录，并避免覆盖其他任务记录。记录中不得包含密钥或鉴权请求头。
+4. 查询批量任务时使用 `GET /tasks/task-info?id=<TASK_ID>`。查询单个子任务时使用 `uuid`。`id` 和 `uuid` 每次只传一个。
+5. 状态为 `queued` 或 `processing` 时继续等待。状态为 `succeeded` 或 `failed` 时检查各子项结果。客户端建议从每 5 秒查询一次开始，逐步将间隔延长至最多 30 秒，每轮跟进最多等待 10 分钟。这些数值是可调整的客户端策略，不代表 API 限制或任务完成时间。
+6. 下载本次请求中所有已成功的产物，保存到用户指定目录。默认目录为 `assets/neural4d/<TASK_ID>/`。按子任务 UUID 区分文件，避免覆盖。
+   - 3D 模型从 `output.models[].model_urls.glb` 下载 GLB。对于 OBJ，下载 `model_urls.obj`、可用的 `model_urls.mtl` 以及 `texture_urls` 中的贴图。保留 OBJ、MTL 和贴图相互引用的相对路径及文件名。
+   - 图片使用 `output.images[].url`，视频使用 `output.videos[].url`，按返回的格式保存。
+   - 通过响应中的签名 URL 下载。向产物下载地址发送请求时，不附带 Neural4D API 密钥。
+7. 确认下载请求成功、文件存在且非空。报告任务状态、任务 ID、实际保存路径、失败子项，以及 API 返回的 `usage.credits`（如有）。仅根据实际检查报告文件结构或视觉质量。
 
 ## 异常与恢复
 
-- 提交超时、连接中断或服务错误导致结果未知：不要自动重新提交，避免重复生成。已有 ID 则继续查询原任务；没有 ID 则明确告知结果未知。
-- 查询遇到 `429`：有 `Retry-After` 时遵循该值，否则退避再查；查询暂时失败可有限重试，但不得因此重新生成。
-- `401`：提示检查实际执行环境中的密钥；`403`：根据错误码区分额度或访问权限问题；其他错误保留 API 返回的错误码及说明，输出时去除敏感信息。
-- 达到等待上限或会话中断：保留任务 ID 和最近状态，说明后续可查询原任务；停止等待不表示服务端任务已取消。
-- 任务失败或部分成功：交付已有成功子项，说明失败项。即使错误标记为可重试，也不要仅凭该标记自动创建新生成任务。
-- 下载链接失效：重新查询原任务，尝试使用返回的可用链接；仍失败则保留 ID，说明生成状态与下载问题，不承诺查询一定刷新链接。
-- 下载失败不重新生成；后续按原任务 ID 继续下载。
+- 提交超时、连接中断或服务错误导致结果未知时，不要自动重新提交。有任务 ID 时继续查询原任务，没有 ID 时明确说明提交结果未知。
+- 查询返回 `429` 时，按 `Retry-After` 指定的时间等待。如果没有该响应头，延长间隔后再查。临时查询失败可有限重试，不得因此重新生成。
+- 返回 `401` 时，请用户检查实际执行环境中的密钥。返回 `403` 时，根据错误码区分额度或访问权限问题。报告其他错误时保留 API 错误码和说明，并移除敏感信息。
+- 达到等待上限或会话中断时，保留任务 ID 和最近状态，说明后续可继续查询原任务。客户端停止等待不会取消服务端任务。
+- 任务失败或部分成功时，交付成功子项，并说明各失败项。即使错误标记为可重试，也不要仅凭该标记重新生成。
+- 下载链接失效时，重新查询原任务，尝试使用查询返回的可用链接。如果仍无法下载，保留任务 ID，分别说明生成状态和下载问题。不要承诺查询一定会刷新链接。
+- 下载失败后，使用原任务 ID 继续下载，不要重新生成。
 
 ## 可选预览
 
-仅在用户请求预览时提供。优先复用项目已有的模型查看能力；否则可创建加载已下载 GLB 的本地预览页，支持旋转和缩放，并提供加载失败提示。需要本地服务时仅将产物目录绑定到 `127.0.0.1`。预览页不读取 API Key、不调用生成 API。回复真实可用的预览入口和文件路径。
+仅在用户要求时提供预览。优先使用项目已有的模型查看工具。需要单独创建预览页时，加载已下载的 GLB，支持旋转和缩放，并提供加载失败提示。需要本地服务时，仅提供产物目录中的文件，并绑定到 `127.0.0.1`。预览页不得读取 API 密钥或调用生成接口。返回可访问的预览地址和模型文件路径。只有浏览器实际加载模型后，才能报告视觉检查成功。
