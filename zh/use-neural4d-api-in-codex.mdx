@@ -73,19 +73,19 @@ Codex 通过 `NEURAL4D_API_KEY` 环境变量读取密钥，首次生成时，Cod
 
 以下示例会创建真实生成任务并消耗额度。
 
-文生 3D：
+### 文生 3D：
 
 > 用 Neural4D 生成一个白色陶瓷茶壶的 3D 模型，带 PBR 材质，只生成一个。完成后将 GLB 下载到 assets/neural4d/，告诉我文件路径、任务 ID 和 API 返回的额度用量
 
 ![Image](/images/image-13.png "Image")
 
-图生 3D：
+### 图生 3D：
 
 > 用 Neural4D 将图片中的主体生成一个带 PBR 材质的 3D 模型，保留原图的外形和颜色，并将 GLB 保存到 `assets/neural4d/`，完成后告诉我文件路径、任务 ID 和 API 返回的额度用量。
 
 ![Image](/images/image-14.png "Image")
 
-预期流程：
+### 预期流程：
 
 1. Codex 自动检查环境变量，读取密钥并提交一个 3D 生成任务。
 2. 保存任务 ID，并查询任务状态。
@@ -143,15 +143,15 @@ Codex 通过 `NEURAL4D_API_KEY` 环境变量读取密钥，首次生成时，Cod
 **macOS 和 Linux**
 
 ```sh Bash
-npx neural4d-generate-3d@0.1.0 install --target agents
+npx neural4d-generate-3d@0.1.1 install --target agents
 ```
 
 **Windows（PowerShell）**
 
 ```powershell PowerShell
-npx.cmd neural4d-generate-3d@0.1.0 install --target agents
+npx.cmd neural4d-generate-3d@0.1.1 install --target agents
 ```
 
-调用 API 前，在 Agent 的执行环境中配置 `N4D_API_KEY`。在项目中开启新会话，输入「请读取 n4d-generate-3d Skill，列出支持的输入类型，不提交生成任务」即可检查接入结果。
+调用 API 前，在 Agent 的执行环境中配置 `NEURAL4D_API_KEY`。在项目中开启新会话，输入「请读取 neural4d-generate-3d Skill，列出支持的输入类型，不提交生成任务」即可检查接入结果。
 
 如果 Skill 未出现，检查路径及文件中的 `name`、`description`，必要时重启 Codex。参见 [Codex Skill 文档](https://learn.chatgpt.com/docs/build-skills)。

@@ -79,19 +79,19 @@ The standalone file groups specific, verifiable instructions by scope, credentia
 
 The following example creates a real generation task and uses Neural4D credits:
 
-Text to 3D:
+### Text to 3D:
 
 > Use Neural4D to generate one 3D model of a white ceramic teapot with PBR materials. Generate only one model. When it is ready, download the GLB to assets/neural4d/ and report the file path, task ID, and credit usage returned by the API.
 
 ![03 Issue Instruction](/images/03-issue-instruction-1.png "03 Issue Instruction")
 
-Image to 3D:
+### Image to 3D:
 
 > Use Neural4D to generate a 3D model of the subject in the image with PBR materials. Preserve the subject’s shape and colors, and save the GLB to `assets/neural4d/`. When finished, report the file path, task ID, and credit usage returned by the API.
 
 ![企业微信截图 66010346 D07b 4797 Ae86 47ee79061af8](/images/企业微信截图_66010346-d07b-4797-ae86-47ee79061af8.png "企业微信截图 66010346 D07b 4797 Ae86 47ee79061af8")
 
-Here is what to expect:
+### Here is what to expect:
 
 1. Claude Code checks the environment variable, reads the key, and submits one 3D generation task.
 2. It saves the task ID and periodically checks task status.
@@ -149,15 +149,15 @@ With Node.js 18.17 or later and npm installed, run the command for your operatin
 **macOS and Linux**
 
 ```sh Bash
-npx neural4d-generate-3d@0.1.0 install --dir .claude/skills
+npx neural4d-generate-3d@0.1.1 install --dir .claude/skills
 ```
 
 **Windows (PowerShell)**
 
 ```powershell PowerShell
-npx.cmd neural4d-generate-3d@0.1.0 install --dir .claude/skills
+npx.cmd neural4d-generate-3d@0.1.1 install --dir .claude/skills
 ```
 
-Set `N4D_API_KEY` in the agent’s execution environment before calling the API. Open a new project session and ask “Read the n4d-generate-3d skill and list its supported inputs without submitting a task.”
+Set `NEURAL4D_API_KEY` in the agent’s execution environment before calling the API. Open a new project session and ask “Read the neural4d-generate-3d and list its supported inputs without submitting a task.”
 
 The Claude Code invocation is `/neural4d`. If the skill is not recognized, check its path, `name`, and `description`, then retry in a new session. See the [official skill documentation](https://code.claude.com/docs/en/skills).

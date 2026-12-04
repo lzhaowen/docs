@@ -56,19 +56,19 @@ After saving, start a new Antigravity session in that project and enter your gen
 
 The example below creates a real generation task and consumes credits:
 
-Text to 3D
+### Text to 3D
 
 > Use Neural4D to generate a 3D model of a white ceramic teapot with PBR materials, one model only. When done, download the GLB to assets/neural4d/ and tell me the file path, the task ID, and the credit usage returned by the API.
 
 ![Image](/images/image-22.png "Image")
 
-Image to 3D:
+### Image to 3D:
 
 > Use Neural4D to generate a 3D model of the subject in the image with PBR materials. Preserve the subject’s shape and colors, and save the GLB to `assets/neural4d/`. When finished, report the file path, task ID, and credit usage returned by the API.
 
 ![Image](/images/image-20.png "Image")
 
-Expected flow:
+### Expected flow:
 
 1. Antigravity checks whether the key is readable and confirms the generation parameters.
 2. It submits a 3D generation task and saves the returned task ID.
@@ -132,13 +132,13 @@ With Node.js 18.17 or later and npm installed, run the command for your operatin
 **macOS and Linux**
 
 ```sh
-npx neural4d-generate-3d@0.1.0 install --target agents
+npx neural4d-generate-3d@0.1.1 install --target agents
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-npx.cmd neural4d-generate-3d@0.1.0 install --target agents
+npx.cmd neural4d-generate-3d@0.1.1 install --target agents
 ```
 
-Set `N4D_API_KEY` in the agent’s execution environment before calling the API. Open a new project session and ask “Read the n4d-generate-3d skill and list its supported inputs without submitting a task.”
+Set `NEURAL4D_API_KEY` in the agent’s execution environment before calling the API. Open a new project session and ask “Read the neural4d-generate-3d skill and list its supported inputs without submitting a task.”

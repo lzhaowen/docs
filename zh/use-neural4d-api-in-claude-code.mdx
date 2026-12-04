@@ -81,19 +81,19 @@ your-project/
 
 以下示例会创建真实生成任务并消耗 Neural4D 额度：
 
-文生 3D：
+### 文生 3D：
 
 > 使用 Neural4D 生成一个带 PBR 材质的白色陶瓷茶壶 3D 模型，只生成一个。完成后将 GLB 下载到 assets/neural4d/，并告诉我文件路径、任务 ID，以及 API 返回的额度消耗信息。
 
 ![03 Issue Instruction](/images/03-issue-instruction.png "03 Issue Instruction")
 
-图生 3D：
+### 图生 3D：
 
 > 用 Neural4D 将图片中的主体生成一个带 PBR 材质的 3D 模型，保留原图的外形和颜色，并将 GLB 保存到 assets/neural4d/，完成后告诉我文件路径、任务 ID 和 API 返回的额度用量。
 
 ![Saber生成任务（中文提示词）](/images/saber生成任务（中文提示词）.png "Saber生成任务（中文提示词）")
 
-预期流程：
+### 预期流程：
 
 1. Claude Code 检查环境变量，读取密钥并提交一个 3D 生成任务。
 2. 保存任务 ID，定期查询任务状态。
@@ -151,16 +151,16 @@ your-project/
 **macOS 和 Linux**
 
 ```sh Bash
-npx neural4d-generate-3d@0.1.0 install --dir .claude/skills
+npx neural4d-generate-3d@0.1.1 install --dir .claude/skills
 ```
 
 **Windows（PowerShell）**
 
 ```powershell PowerShell
-npx.cmd neural4d-generate-3d@0.1.0 install --dir .claude/skills
+npx.cmd neural4d-generate-3d@0.1.1 install --dir .claude/skills
 ```
 
-调用 API 前，在 Agent 的执行环境中配置 `N4D_API_KEY`。在项目中开启新会话，输入「请读取 n4d-generate-3d Skill，列出支持的输入类型，不提交生成任务」即可检查接入结果。
+调用 API 前，在 Agent 的执行环境中配置 `NEURAL4D_API_KEY`。在项目中开启新会话，输入「请读取 neural4d-generate-3d Skill，列出支持的输入类型，不提交生成任务」即可检查接入结果。
 
 安装后，可直接说“使用 Neural4D 生成……”，由 Claude Code 根据请求匹配 Skill。
 
